@@ -2,7 +2,7 @@
 
 > **Proyecto:** `BiblioSec` — Sistema de biblioteca móvil con laboratorio de vulnerabilidades (versión *vulnerable* vs. versión *segura*).
 > **Audiencia:** cualquier agente de IA (Google Antigravity / VS Code / CLI) que trabaje en este repositorio.
-> **Estado verificado:** 01/12/2026 — **F0…F8 completadas**: 50 tests JVM, cobertura 100 % líneas / 93,7 % ramas, CI/CD verificado, re-test manual confirmado, MobSF 49→57→69 y `jadx` comparativo exportado. Siguiente: F9 (informe IEEE, diagrama, presentación y ensayo con `scrcpy`).
+> **Estado verificado:** 01/12/2026 — **F0…F8 completadas**: 50 tests JVM, cobertura 100 % líneas / 93,7 % ramas, CI/CD verificado, re-test manual confirmado, MobSF 49→57→69 y `jadx` comparativo exportado. F9 en curso: fuente IEEE LaTeX lista en `docs/informe-ieee/`; pendientes el PDF y el ensayo con `scrcpy`.
 
 ---
 
@@ -80,7 +80,7 @@
 | **F6. Pruebas** | `commonTest` completo (sección 9) | `./gradlew allTests` en verde; cobertura ≥80 % en `validation/` y `security/` | ✅ COMPLETADA (01/12/2026): 50 tests JVM + 14 Android/variante; 100 % líneas y 93,7 % ramas |
 | **F7. CI/CD** | `devsecops.yml`, Detekt, reglas Semgrep, ramas y PRs por VULN | Pipeline rojo en `feature/lab-vulnerabilidades`, verde en `main`/`feature/lab-fix-vulnerabilidades`; APK descargable | ✅ COMPLETADA (01/12/2026): run #2 `success` con APK; run #3 SAST `failure` con reporte publicado |
 | **F8. Re-test y reportes** | Repetir ataques sobre APK segura, MobSF y `jadx` comparativos, métricas | Evidencias "después" y tabla de métricas llena | ✅ COMPLETADA (01/12/2026): re-test manual confirmado, MobSF 49→57→69, jadx `out/` exportado y riesgo residual completado |
-| **F9. Informe y defensa** | Informe IEEE, diagrama final, presentación, ensayo con `scrcpy` | Informe en PDF; demo ensayada en <12 min | ⬜ PENDIENTE |
+| **F9. Informe y defensa** | Informe IEEE, diagrama final, presentación, ensayo con `scrcpy` | Informe en PDF; demo ensayada en <12 min | 🟨 EN CURSO (LaTeX listo; PDF y ensayo pendientes) |
 
 > El primer avance (13/11/2026) ya transcurrió: si no se entregó, prioriza F1–F4 como base de la entrega final (21–22 enero de 2027).
 

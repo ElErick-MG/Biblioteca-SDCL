@@ -1,0 +1,385 @@
+% -----------------------------------------------------------------------------
+% BiblioSec -- Informe técnico IEEE
+% Plantilla vigente: IEEEtran en modo conferencia (dos columnas, 10 pt)
+% Compilar con Overleaf / TeX Live / MiKTeX que incluyan IEEEtran.cls:
+%   pdflatex informe.tex
+%   bibtex   informe        (no necesario: bibliografía embebida)
+%   pdflatex informe.tex x2
+% -----------------------------------------------------------------------------
+\documentclass[10pt,conference]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{tikz}
+\usepackage{listings}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
+\usepackage{hyperref}
+\newcommand{\code}{\texttt}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  citecolor=black,
+  urlcolor=black,
+  pdftitle={BiblioSec: Diseño y aseguramiento de una app de biblioteca},
+  pdfauthor={Erick Alpusig}
+}
+
+
+\newcommand{\VULN}[1]{VULN--#1}
+
+\title{Diseño y aseguramiento de una aplicación móvil de biblioteca:
+       un laboratorio controlado de vulnerabilidades con BiblioSec}
+
+\author{Erick Alpusig
+  \thanks{Trabajo de la asignatura Desarrollo de Software Seguro.
+  Repositorio: \url{https://github.com/ElErick-MG/Biblioteca-SDCL}.}}
+
+\begin{document}
+
+\markboth{Informe IEEE --- BiblioSec}{Alpusig: Laboratorio controlado de vulnerabilidades}
+
+\maketitle
+
+\begin{abstract}
+Se presenta el diseño, la implementación y la auditoría de \emph{BiblioSec}, una aplicación móvil de biblioteca desarrollada con Kotlin Multiplatform y Compose Multiplatform que conserva, de forma aislada, dos variantes: una vulnerable y una segura. El trabajo cubre las nueve vulnerabilidades del laboratorio (inyección SQL en login y buscador, XSS en comprobante y reseñas, validación deficiente, almacenamiento inseguro, tráfico en claro, respaldo y registros sensibles, ingeniería inversa y control de acceso roto). La metodología aplicó seis etapas por hallazgo y pentesting exclusivamente local. La variante segura incorpora consultas parametrizadas, verificación PBKDF2, sesión cifrada con \emph{EncryptedSharedPreferences}, sanitización HTML, política RBAC en tres capas y ofuscación R8. La verificación combinó 50 pruebas JVM y 14 por variante Android, cobertura del 100\,\% de líneas y 93,7\,\% de ramas en los paquetes de seguridad y validación, un pipeline con check rojo en la rama vulnerable y verde en la de parches, y re-scan con MobSF (49 para vulnerable, 57 para segura en depuración y 69 para la variante segura ofuscada). La exportación con \texttt{jadx} mostró 8\,333 fuentes legibles frente a 2\,975 tras R8, con eliminación del paquete vulnerable. El riesgo residual quedó entre 3 y 6 (bajo) para los nueve hallazgos.
+\end{abstract}
+
+\begin{IEEEkeywords}
+seguridad de software, Kotlin Multiplatform, SQL injection, XSS, RBAC, PBKDF2,
+EncryptedSharedPreferences, DevSecOps, MobSF, jadx, IEEEtran.
+\end{IEEEkeywords}
+
+\section{Introducción y objetivos}
+\label{sec:intro}
+
+Las aplicaciones móviles que gestionan datos académicos personales requieren
+controles verificables desde el ciclo de desarrollo, no solo correcciones al
+final. Este trabajo propone un laboratorio didáctico en el que la misma base de
+código produce dos APK instalables simultáneamente: \code{ec.edu.bibliosec.vulnerable}
+y \code{ec.edu.bibliosec.segura}. La variante vulnerable conserva fallas
+explotables con fines académicos; la segura aplica los controles correspondientes.
+
+Los objetivos son: (i)~modelar el dominio de una biblioteca universitaria con
+lectores y bibliotecario; (ii)~construir nueve vulnerabilidades aisladas y
+marcadas; (iii)~diseñar e implementar sus mitigaciones; (iv)~ejecutar Pentesting
+controlado y análisis estático/dinámico; (v)~automatizar la verificación en CI/CD;
+y (vi)~documentar evidencia reproducible y riesgo residual. Todo el pentesting se
+realizó en emulador o dispositivo propio; las credenciales de demostración son
+ficticias y están marcadas como ``solo laboratorio''.
+
+\section{Marco teórico}
+\label{sec:marco}
+
+Se emplean tres marcos complementarios. \emph{STRIDE} permitió clasificar
+amenazas de suplantación, manipulación, divulgación, denegación y elevación de
+privilegios. \emph{OWASP Mobile Top 10} y \emph{MASVS} orientaron los controles de
+almacenamiento, autenticación y resistencia a ingeniería inversa. Las referencias
+\emph{CWE} aportan identificadores estándar para cada defecto. Desde el SDLC, el
+enfoque DevSecOps integra análisis estático (Semgrep y Detekt), pruebas
+automatizadas, análisis de binario (MobSF y \texttt{jadx}) y pipeline en GitHub
+Actions, de modo que la rama vulnerable documenta hallazgos y la rama de parches
+exige controles verdes.
+
+La arquitectura es 100\,\% local: no hay backend externo. La seguridad no depende
+de ofuscar secretos en el cliente, sino de reducir superficie, parametrizar
+consultas, verificar contraseñas con PBKDF2 y leer el rol desde la base de datos
+por identificador de usuario, nunca desde preferencias editables.
+
+\section{Arquitectura y diseño}
+\label{sec:arquitectura}
+
+La Fig.~\ref{fig:arquitectura} resume los componentes. En el dispositivo, la UI
+Compose y el estado de la aplicación delegan en repositorios a través de
+interfaces. El \code{ServiceLocator} inyecta implementaciones de
+\code{data.vulnerable} o \code{data.segura} según \code{BuildConfig.SECURE\_MODE}.
+La capa compartida concentra modelos de dominio, validadores, sanitizador HTML y
+la política de acceso. La persistencia es SQLite mediante SQLDelight, con un
+\emph{seed} de 3 usuarios, 13 libros (3 restringidos), 2 préstamos y 2 reseñas.
+
+\begin{figure}[t]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=5mm and 7mm,
+  caja/.style={draw,rounded corners,align=center,font=\footnotesize,minimum height=8mm},
+  bd/.style={cylinder,shape border rotate=90,aspect=0.45,draw,align=center,font=\footnotesize,minimum height=11mm},
+  flecha/.style={-{Latex[length=2mm]},font=\scriptsize}
+]
+\node[caja] (ui) {Compose UI\\(commonMain)};
+\node[caja,below=of ui] (st) {AppState / casos de uso};
+\node[caja,below=of st] (val) {Validadores + HtmlSanitizer + AccessPolicy};
+\node[caja,below=of val] (repo) {Repositorios (interfaces)};
+\node[caja,below left=of repo] (rv) {\code{data.vulnerable}\\SQL concatenado};
+\node[caja,below right=of repo] (rs) {\code{data.segura}\\SQL parametrizado};
+\node[bd,below=10mm of rv] (db) {SQLite\\SQLDelight};
+\node[caja,right=12mm of st] (ses) {SessionStore\\SharedPrefs / Encrypted};
+\node[caja,right=12mm of ui] (wv) {WebView\\JS on / JS off};
+\node[caja,left=14mm of val] (ci) {GitHub Actions\\Semgrep, Detekt, pruebas};
+\node[caja,below=of ci] (apk) {APK artifact};
+\node[caja,below=of apk] (aud) {MobSF / jadx / ADB};
+\draw[flecha] (ui) -- (st);
+\draw[flecha] (st) -- (val);
+\draw[flecha] (val) -- (repo);
+\draw[flecha] (repo) -- (rv);
+\draw[flecha] (repo) -- (rs);
+\draw[flecha] (rv) -- (db);
+\draw[flecha] (rs) -- (db);
+\draw[flecha] (st) -- (ses);
+\draw[flecha] (ui) -- (wv);
+\draw[flecha] (ci) -- (apk);
+\draw[flecha] (apk) -- (aud);
+\draw[flecha,dashed] (aud) -- (db);
+\end{tikzpicture}%
+}
+\caption{Arquitectura de BiblioSec: capas compartidas, flavors y tubería de auditoría.}
+\label{fig:arquitectura}
+\end{figure}
+
+El flavor vulnerable usa manifest overlay con \code{allowBackup=true},
+\code{usesCleartextTraffic=true}, permiso \code{INTERNET} y configuración de red
+con tráfico en claro. El flavor segura declara \code{allowBackup=false},
+\code{usesCleartextTraffic=false}, \code{networkSecurityConfig} y
+\code{dataExtractionRules}, sin permiso \code{INTERNET}; solo \code{MainActivity}
+está exportada. En release, R8 reduce el APK segura a 1\,336\,177 bytes.
+
+\section{Metodología}
+\label{sec:metodologia}
+
+Cada hallazgo siguió seis etapas: identificar activos, identificar amenazas,
+detectar vulnerabilidades, valorar riesgo $P\times I$, proponer controles y
+definir contingencia. Los activos A1--A8 comprenden la base de datos local,
+credenciales, sesión, catálogo restringido, préstamos, panel administrativo,
+componentes WebView y el propio binario. La probabilidad y el impacto se
+calificaron de 1 a 5; el riesgo es bajo entre 1 y 6, medio entre 7 y 14 y alto
+entre 15 y 25.
+
+La ejecución se organizó en nueve fases: configuración, dominio y BD, UI base,
+implementación vulnerable, matriz y Pentesting inicial, implementación segura,
+pruebas, CI/CD, y re-test con informe. La evidencia se versionó por \VULN{01} a
+\VULN{09} en \code{docs/evidencias/}, con payload, código seguro, re-test y
+salida de herramientas. No se inventaron capturas ni puntajes: cuando un dato no
+pudo medirse se dejó explícitamente como pendiente.
+
+\section{Matriz de riesgos}
+\label{sec:matriz}
+
+La Tabla~\ref{tab:matriz} mantiene el riesgo inicial para no borrar la evidencia
+del laboratorio y añade el riesgo residual tras los controles. Las contingencias
+completas están en \code{docs/matriz-seguridad.md}.
+
+\begin{table*}[t]
+\centering
+\footnotesize
+\caption{Matriz de riesgos ampliada: riesgo inicial y residual.}
+\label{tab:matriz}
+\begin{tabular}{@{}p{0.8cm}p{2.6cm}p{3.2cm}ccc p{3.8cm}c@{}}
+\toprule
+ID & Activo / amenaza & Vulnerabilidad & $P$ & $I$ & Inicial & Control principal & Residual \\
+\midrule
+01 & A1/A2, suplantación & SQLi en login (CWE--89) & 5 & 5 & 25 alto & Parámetros + hash + límite de intentos & 5 bajo \\
+02 & A4, divulgación & SQLi en buscador (CWE--89) & 4 & 4 & 16 alto & Consulta parametrizada + rol desde BD & 4 bajo \\
+03 & A7, manipulación & XSS (CWE--79) & 4 & 4 & 16 alto & Escape + CSP + WebView sin JS & 4 bajo \\
+04 & A5, manipulación & Validación deficiente (CWE--20) & 5 & 3 & 15 alto & Validadores en UI y lógica & 6 bajo \\
+05 & A2/A3, divulgación & Almacenamiento inseguro (CWE--256/312) & 4 & 5 & 20 alto & PBKDF2 + \emph{EncryptedSharedPreferences} & 5 bajo \\
+06 & A1, MitM & Tráfico en claro (CWE--319) & 2 & 3 & 6 bajo & Manifiesto y red restrictiva & 3 bajo \\
+07 & A1/A3, divulgación & Backup y logs (CWE--532/921) & 4 & 4 & 16 alto & \code{allowBackup=false} + \emph{AppLogger} & 4 bajo \\
+08 & A8, ingeniería inversa & Falta de ofuscación (CWE--693) & 4 & 3 & 12 medio & R8 y reglas ProGuard & 6 bajo \\
+09 & A6, elevación & RBAC roto (CWE--862/285) & 4 & 5 & 20 alto & \code{AccessPolicy} en tres capas & 5 bajo \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Pentesting y resultados}
+\label{sec:pentesting}
+
+Los payloads se ejecutaron únicamente sobre la app local. La
+Tabla~\ref{tab:payloads} correlaciona cada ataque con su efecto en el flavor
+vulnerable. En el flavor seguro, los mismos payloads fallan: las comillas se
+tratan como texto literal, el HTML se muestra escapado, los rangos se rechazan y
+el rol se vuelve a consultar en la base de datos.
+
+\begin{table*}[t]
+\centering
+\footnotesize
+\caption{Payloads del laboratorio y efecto en la variante vulnerable.}
+\label{tab:payloads}
+\begin{tabular}{@{}p{1.3cm}p{4.6cm}p{9.5cm}@{}}
+\toprule
+ID & Payload / acción & Efecto observado (vulnerable) \\
+\midrule
+01 & \code{' OR '1'='1' --}, \code{biblio1'--} & Evasión de contraseña; acceso como lector o bibliotecario \\
+02 & \code{\%' OR restringido=1 --} & Aparición de los 3 libros restringidos en el buscador \\
+03 & \code{<img src=x onerror="alert('XSS')">} & Ejecución del manejador al abrir comprobante o reseñas \\
+04 & Días $-5$/$9999$, observación de 50\,000 caracteres & Registro aceptado sin validación \\
+05 & Lectura de \code{shared\_prefs} y base de datos & Contraseña en texto plano y sesión legible \\
+06 & Manifiesto con \code{usesCleartextTraffic=true} & Tráfico en claro permitido para todos los dominios \\
+07 & \code{adb logcat}, \code{allowBackup=true} & Credenciales en registros y respaldo de la BD \\
+08 & \texttt{jadx} sobre el APK depurable & Clases y constantes legibles sin esfuerzo \\
+09 & Botón admin sin rol / \code{puedeVerAdmin(null)} & Lector navega al panel administrativo \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+El análisis estático inicial reportó 7 hallazgos Semgrep y 11 de Detekt. Tras
+F5--F8, Semgrep quedó en 0 en la rama de parches (excluyendo
+\code{**/vulnerable/**}) y Detekt en 10 hallazgos preexistentes, sin regresiones.
+MobSF se ejecutó vía REST sobre tres APK reales: vulnerable en depuración
+obtuvo 49/100 (5 altos), segura en depuración 57/100 (3 altos) y segura en
+release con R8 69/100 (1 alto). Las causas de los avisos restantes se conservan
+en los PDF y JSON de \code{docs/reportes/}; no se ocultaron hallazgos para
+mejorar el puntaje.
+
+\section{Mitigación y re-test}
+\label{sec:mitigacion}
+
+La mitigación se implementó en paquetes \code{data.segura} y \code{ui.segura},
+sin eliminar el código vulnerable. Las consultas SQLDelight son parametrizadas;
+la contraseña nunca viaja en SQL y se compara con PBKDF2WithHmacSHA256 de
+120\,000 iteraciones, salt de 16 bytes y comparación en tiempo constante. La
+sesión cifrada guarda únicamente identificador de usuario, rol y expiración.
+\code{HtmlSanitizer.escape()}, CSP \code{default-src 'none'} y WebView sin
+JavaScript eliminan la ejecución de HTML inyectado. \code{Validators} aplica
+rangos y allowlists en casos de uso y repositorio. \code{AccessPolicy} exige el
+rol en navegación, casos de uso y repositorio, leyéndolo de la BD por
+\code{userId}.
+
+El re-test automatizado Amplió las suites hasta 50 pruebas JVM y 14 por variante
+Android, todas en verde. El re-test manual fue confirmado por el usuario sobre
+la app segura. Durante esa validación se detectó que registrar libros con
+códigos internos como \code{I-004} fallaba silenciosamente: el validador era
+demasiado estricto y el mensaje no se mostraba. La corrección amplió la
+allowlist, delegó el registro al repositorio seguro e hizo visible el resultado
+en pantalla.
+
+La comparativa con \texttt{jadx} 1.5.7 exportó 8\,333 archivos del vulnerable
+en depuración y 2\,975 del segura en release. En el primero se leen
+\code{AuthRepositoryVulnerable}, \code{LibroRepositoryVulnerable} y
+\code{AccesoVulnerable}; en el segundo desaparece el paquete vulnerable y
+aparecen clases ofuscadas como \code{db/b.java}. \texttt{jadx} devolvió código
+de salida 3 por incidencias parciales, pero las fuentes se generaron y se
+comprimieron como evidencia.
+
+\section{Automatización CI/CD}
+\label{sec:cicd}
+
+El workflow \code{.github/workflows/devsecops.yml} usa los nombres reales de
+ramas: \code{main}, \code{feature/lab-vulnerabilidades} y
+\code{feature/lab-fix-vulnerabilidades}. No existe una rama \code{lab-vulnerable}.
+Tiene tres trabajos: \emph{sast} (Semgrep con reglas propias),
+\emph{detekt-and-tests} (\code{detekt}, \code{allTests} y JaCoCo) y \emph{build}
+(APK de ambos flavors). En la rama vulnerable el job SAST falla con
+\code{continue-on-error} para conservar el reporte; en main y en la rama de
+parches se excluye el código vulnerable y el check debe pasar.
+
+La ejecución real \#2 en \code{feature/lab-fix-vulnerabilidades} terminó en
+\emph{success} en 7\,min\,36\,s y publicó tres artefactos: APK (25\,533\,268
+bytes), reporte Semgrep y reportes de pruebas. La ejecución \#3 en la rama
+vulnerable mostró el job SAST en \emph{failure}, con el reporte publicado. El
+primer intento falló en \code{android-actions/setup-android@v3}; se sustituyó por
+\code{sdkmanager} del runner junto con \code{actions/setup-java@v5}.
+
+\section{Métricas}
+\label{sec:metricas}
+
+La Tabla~\ref{tab:metricas} concentra las métricas empleadas en la defensa.
+Todos los valores provienen de ejecuciones guardadas en \code{docs/reportes/} y
+\code{docs/evidencias/}.
+
+\begin{table*}[t]
+\centering
+\footnotesize
+\caption{Métricas antes y después de los controles.}
+\label{tab:metricas}
+\begin{tabular}{@{}p{4.0cm}p{5.2cm}p{6.2cm}@{}}
+\toprule
+Métrica & Antes (rama vulnerable) & Después (rama de parches) \\
+\midrule
+Hallazgos Semgrep & 7 (4 SQLi, WebView JS, log, sesión) & 0 en main/fix; 7 se conservan en vulnerable \\
+Hallazgos Detekt & 11 & 10 (preexistentes, sin regresión) \\
+Puntaje MobSF & 49/100 (5 altos) & 57/100 depuración; 69/100 release con R8 \\
+Pruebas automatizadas & 14 al inicio & 50 JVM + 14 Android por variante \\
+Cobertura de seguridad/validación & No medida & 100\,\% líneas (99/99), 93,7\,\% ramas (59/63) \\
+Estado del pipeline & No existía & Verde en fix; SAST rojo en vulnerable \\
+Duración del pipeline & No medida & 7\,min\,36\,s \\
+Riesgo residual & Solo riesgo inicial & 3--6 (bajo) en nueve VULN \\
+Fuentes de jadx & 8\,333 con nombres legibles & 2\,975, paquete vulnerable eliminado \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Conclusiones y trabajo futuro}
+\label{sec:conclusiones}
+
+El laboratorio demuestra que es posible conservar código vulnerable explotable
+para fines didácticos mientras se construye, en la misma base de código, una
+variante verificablemente segura. La separación por flavors y paquetes evitó
+mezclar implementaciones; el pipeline reproduce la diferencia rojo/verde sin
+depender de ejecuciones manuales; y las métricas muestran una reducción
+sustancial del riesgo inicial. El hallazgo restante más relevante es que R8 y
+MobSF no sustituyen a la revisión de código: persisten avisos de dependencias y
+componentes de terceros, por lo que el riesgo residual no es cero.
+
+Como trabajo futuro se planifican: (i)~incorporar análisis de dependencias y
+generación de SBOM firmada; (ii)~ampliar pruebas de UI instrumentadas en
+dispositivo; (iii)~sustituir constantes Cripto marcadas como secretos por
+configuración segura; y (iv)~revisar la estrategia de ofuscación cuando se actualice la
+versión de AGP/Kotlin, dado que R8 emite avisos de metadatos.
+
+\appendix
+\section{Guion de demostración propuesto}
+\label{sec:demo}
+
+El guion previsto para la defensa dura 12 minutos y usa ambas apps instaladas
+con \code{scrcpy}: (1)~pipeline rojo y verde, 1\,min; (2)~SQLi de login en la
+app vulnerable, 1\,min; (3)~filtro de restringidos, 1\,min; (4)~días inválidos y
+XSS en comprobante, 2\,min; (5)~registros y respaldo, 2\,min; (6)~acceso admin
+sin rol, 1\,min; (7)~mismos ataques en la app segura, 3\,min; y (8)~comparativa
+\texttt{jadx}/MobSF, 1\,min. El ensayo en dispositivo queda pendiente porque no
+hay dispositivo conectado en el entorno de redacción.
+
+\begin{thebibliography}{10}
+\bibitem{IEEEtran} IEEE, ``IEEEtran class for LaTeX --- conference and journal
+  templates,'' IEEE Author Center. [Online]. Available:
+  \url{https://www.ieee.org/conferences/publishing/templates}. [Accessed: 01-Dec-2026].
+\bibitem{masvs} OWASP, ``Mobile Application Security Verification Standard
+  (MASVS),'' OWASP Foundation. [Online]. Available:
+  \url{https://mas.owasp.org/MASVS/}. [Accessed: 01-Dec-2026].
+\bibitem{mobiletop10} OWASP, ``OWASP Mobile Top 10,'' OWASP Foundation. [Online].
+  Available: \url{https://owasp.org/www-project-mobile-top-10/}. [Accessed: 01-Dec-2026].
+\bibitem{cwe89} MITRE, ``CWE--89: Improper Neutralization of Special Elements
+  used in an SQL Command,'' Common Weakness Enumeration. [Online]. Available:
+  \url{https://cwe.mitre.org/data/definitions/89.html}. [Accessed: 01-Dec-2026].
+\bibitem{stride} Microsoft, ``STRIDE threat model,'' Microsoft Learn. [Online].
+  Available: \url{https://learn.microsoft.com/en-us/security/engineering/threat-modeling}. [Accessed: 01-Dec-2026].
+\bibitem{rfc8018} K. Moriarty, B. Kaliski, J. Jonsson and A. Rusch, ``PKCS \#5:
+  Password-Based Cryptography Specification Version 2.1,'' RFC 8018, IETF, 2017.
+\bibitem{encpref} Android Developers, ``EncryptedSharedPreferences,''
+  AndroidX Security. [Online]. Available:
+  \url{https://developer.android.com/reference/androidx/security/crypto/EncryptedSharedPreferences}. [Accessed: 01-Dec-2026].
+\bibitem{netsec} Android Developers, ``Network security configuration,'' [Online].
+  Available: \url{https://developer.android.com/privacy-and-security/security-config}. [Accessed: 01-Dec-2026].
+\bibitem{kmp} JetBrains, ``Kotlin Multiplatform and Compose Multiplatform,'' [Online].
+  Available: \url{https://www.jetbrains.com/kotlin-multiplatform/}. [Accessed: 01-Dec-2026].
+\bibitem{sqldelight} Cash App, ``SQLDelight,'' [Online]. Available:
+  \url{https://cashapp.github.io/sqldelight/}. [Accessed: 01-Dec-2026].
+\bibitem{semgrep} Semgrep Inc., ``Semgrep documentation,'' [Online]. Available:
+  \url{https://semgrep.dev/docs/}. [Accessed: 01-Dec-2026].
+\bibitem{detekt} detekt, ``Static code analysis for Kotlin,'' [Online]. Available:
+  \url{https://detekt.dev/}. [Accessed: 01-Dec-2026].
+\bibitem{mobsf} MobSF, ``Mobile Security Framework,'' [Online]. Available:
+  \url{https://mobsf.github.io/docs/}. [Accessed: 01-Dec-2026].
+\bibitem{jadx} skylot, ``jadx --- Dex to Java decompiler,'' [Online]. Available:
+  \url{https://github.com/skylot/jadx}. [Accessed: 01-Dec-2026].
+\bibitem{actions} GitHub, ``Workflow syntax for GitHub Actions,'' [Online].
+  Available: \url{https://docs.github.com/en/actions/writing-workflows/workflow-syntax-for-github-actions}. [Accessed: 01-Dec-2026].
+\bibitem{repo} E. Alpusig, ``BiblioSec repository --- BiblioSec lab,'' [Online].
+  Available: \url{https://github.com/ElErick-MG/Biblioteca-SDCL}. [Accessed: 01-Dec-2026].
+\end{thebibliography}
+
+\end{document}

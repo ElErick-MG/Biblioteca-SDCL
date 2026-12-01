@@ -1,7 +1,7 @@
 # Contexto del Proyecto — BiblioSec
 
 > **Propósito de este archivo:** responder *qué proyecto es este y dónde estamos parados* para que un agente de IA pueda retomar el trabajo sin reconstruir el contexto desde cero.
-> **Estado verificado:** 01/12/2026 (F0…F8 completadas; F9 pendiente).
+> **Estado verificado:** 01/12/2026 (F0…F8 completadas; F9 en curso: fuente IEEE LaTeX lista, PDF y ensayo pendientes).
 > **Reglas de trabajo:** ver [`../AGENTS.md`](../AGENTS.md).
 
 ---
@@ -106,7 +106,7 @@ Biblioteca-SDCL/
 | F6 | Pruebas automatizadas | ✅ COMPLETADA y verificada (01/12/2026) — 50 tests JVM + 14 Android/variante, cobertura 100 % líneas / 93,7 % ramas |
 | F7 | CI/CD (GitHub Actions) | ✅ COMPLETADA y verificada (01/12/2026) — run fix `success` + APK; SAST vulnerable `failure` |
 | F8 | Re-test, reportes y métricas | ✅ COMPLETADA y verificada (01/12/2026) — re-test manual, MobSF 49→57→69, jadx y riesgo residual |
-| F9 | Informe IEEE, presentación y defensa | ⬜ PENDIENTE — **siguiente paso** |
+| F9 | Informe IEEE, presentación y defensa | 🟨 EN CURSO — `informe.tex` con IEEEtran listo; falta compilar PDF y ensayar la demo |
 
 ---
 
@@ -190,8 +190,10 @@ Las 7 vulnerabilidades exigidas por la guía se cubren con VULN-01 a VULN-08 (SQ
 
 ## 9. Próximo paso concreto para un agente
 
-F8 está cerrada: re-test manual confirmado, MobSF 49→57→69, jadx comparativo exportado y riesgo residual completado. Si el usuario pide avanzar, empezar por **F9. Informe y defensa**:
+F9 está en curso: `docs/informe-ieee/informe.tex` ya contiene el informe IEEE completo (11 secciones, diagrama TikZ, tablas y 16 referencias). Para cerrarla:
 
-1. Redactar el informe IEEE (11 secciones) con matriz, arquitectura y métricas de `docs/SeguimientoEntregables.md` §5.
-2. Incorporar el diagrama Mermaid de `docs/Arquitectura.md` §3 y las evidencias de `docs/evidencias/`.
-3. Preparar el guion de demo (<12 min) con ambas apps instaladas y `scrcpy`; ensayarlo en dispositivo propio.
+1. Compilar `informe.tex` en Overleaf o TeX Live con `IEEEtran.cls` y guardar `informe.pdf` en `docs/informe-ieee/`.
+2. Ensayar el guion de 12 pasos del apéndice en dispositivo propio con `scrcpy` y ambas apps instaladas.
+3. Preparar la presentación solo si el docente la pide como archivo independiente.
+
+No se hicieron commit ni push de F9, según la instrucción recibida.
