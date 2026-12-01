@@ -56,6 +56,20 @@ python -c "import yaml; d=yaml.safe_load(open('.github/workflows/devsecops.yml')
 
 Los comandos de los otros dos jobs ya se ejecutaron en F6 con `BUILD SUCCESSFUL`.
 
-## Alcance pendiente
+## Ejecución real #1 (push del commit `d1070b2`)
 
-El workflow **no se ha ejecutado en GitHub Actions** desde este entorno (no se hizo push). Por eso no se afirma aquí un estado rojo/verde real en Actions ni un tiempo de ejecución: eso se confirma en F8 cuando se suba la rama y se descarguen los artefactos. F7 queda 🟨 *workflow creado y validado localmente*; no se avanza a F8 sin esa confirmación o sin instrucción explícita.
+Run [`46703285972`](https://github.com/ElErick-MG/Biblioteca-SDCL/actions/runs/46703285972), rama `feature/lab-fix-vulnerabilidades`, `event: push`, `status: completed`, `conclusion: failure`. Duración del run: 17:27:07Z → 17:27:37Z (30 s).
+
+| Job | Conclusión | Detalle real |
+| :--- | :--- | :--- |
+| `SAST (Semgrep)` | ✅ `success` | 0 hallazgos (modo main/fix); artefacto `semgrep-report` (2 783 bytes) publicado |
+| `Detekt, tests y cobertura` | ❌ `failure` | Falló el paso **`Run android-actions/setup-android@v3`**; los pasos de SDK, Gradle, detekt y tests quedaron `skipped` |
+| `APK (vulnerable + segura)` | ⏭ `skipped` | No se ejecutó porque `needs` incluía el job fallido |
+
+> No se inventó el motivo: la API expone el paso fallido, pero los logs completos requieren autenticación (`403`/_login_). La corrección aplicada sustituye esa action por `sdkmanager` del SDK preinstalado del runner y actualiza `actions/setup-java` a v5. Queda pendiente verificar el re-run.
+
+## Sobre la rama vulnerable
+
+`feature/lab-vulnerabilidades` está en `9a3ea81` y **no contiene** `.github/workflows/devsecops.yml` (verificado con `git ls-tree`). Por tanto, hoy solo existe el run verde de la rama de parches: **todavía no hay un run rojo real** del laboratorio. Para obtenerlo hay que llevar el workflow a esa rama (por cherry-pick del commit de F7) y hacer push allí, o abrir un PR desde esa rama hacia una base que ya tenga el workflow.
+
+F7 sigue 🟨 hasta que el re-run de la rama fix esté verde y se produzca la evidencia roja de la rama vulnerable. No se avanza a F8 sin esa verificación.
