@@ -1,7 +1,7 @@
 # Seguimiento de Entregables y Matriz de Seguridad — Documento vivo
 
 > **Propósito:** concentrar en un solo lugar el avance de la **matriz de seguridad** y de **todos los entregables exigidos por la rúbrica**, para ir alimentándolos fase por fase sin perder trazabilidad.
-> **Estado verificado:** 24/11/2026 — F0 pendiente; todo lo demás está en borrador.
+> **Estado verificado:** 01/12/2026 — F0…F5 completadas y verificadas; F6…F9 pendientes.
 > **Reglas de trabajo:** [`../AGENTS.md`](../AGENTS.md) · **Contexto:** [`ContextoProyecto.md`](ContextoProyecto.md) · **Requisitos:** [`Requisitos.md`](Requisitos.md) · **Arquitectura:** [`Arquitectura.md`](Arquitectura.md) · **Especificación maestra:** `.docs/sistemaBiblioteca.md`.
 
 ---
@@ -27,8 +27,8 @@
 | :-: | :--- | :---: | :--- | :--- | :--- | :--- |
 | 1 | Análisis de activos, amenazas, vulnerabilidades, riesgos y matriz | **2,0** | Inventario A1–A8 (§3.1), STRIDE, CWE/OWASP, P×I, matriz ampliada | `docs/matriz-seguridad.md` (desde §3 de este archivo) | F4 | ✅ |
 | 2 | Pentesting controlado (SQLi, XSS, Input Validation y controles móviles) | **2,0** | Payloads ejecutados y capturados por VULN | `docs/evidencias/VULN-01 … VULN-09/` | F4/F8 | 🟨 (8 de 9 verificados; capturas en dispositivo y `jadx` en F8) |
-| 3 | Diseño/arquitectura y aplicación de controles | **1,5** | `commonMain`, `AccessPolicy`, flavors, repositorios seguros, diagrama | `docs/Arquitectura.md` + código + diagrama Mermaid | F1/F2/F5 | ⬜ |
-| 4 | Corrección, mitigación, contingencia y re-test | **1,5** | Columna *Contingencia* (§3) + re-test manual y automatizado | §3, §4 y §6 de este archivo | F5/F6/F8 | ⬜ |
+| 3 | Diseño/arquitectura y aplicación de controles | **1,5** | `commonMain`, `AccessPolicy`, flavors, repositorios seguros, diagrama | `docs/Arquitectura.md` + código + diagrama Mermaid | F1/F2/F5 | 🟨 (controles aplicados en F5; diagrama pendiente de incluir en el informe F9) |
+| 4 | Corrección, mitigación, contingencia y re-test | **1,5** | Columna *Contingencia* (§3) + re-test manual y automatizado | §3, §4 y §6 de este archivo | F5/F6/F8 | 🟨 (mitigación + re-test automático en F5; re-test manual en F8) |
 | 5 | Reporte de análisis de seguridad (SAST/DAST) | **1,0** | Semgrep + Detekt + MobSF, comparativo antes/después | `docs/reportes/` | F4/F7/F8 | ✅ (Semgrep 7 + Detekt 11 + MobSF 50→60; re-run en F8) |
 | 6 | Pipeline CI/CD básico | **1,0** | `devsecops.yml`: rojo en `lab-vulnerable`, verde en `main`; APK descargable | `.github/workflows/devsecops.yml` + capturas de Actions | F7 | ⬜ |
 | 7 | Informe IEEE, presentación y defensa | **1,0** | Informe PDF con 11 secciones + demo en vivo <12 min con `scrcpy` | `docs/informe-ieee/` + presentación + guion (§6) | F9 | ⬜ |
@@ -99,15 +99,15 @@ Ruta base: `docs/evidencias/VULN-XX/`. Nombres de archivo sugeridos (ajustar seg
 
 | VULN | (a) Código vulnerable | (b) Payload / explotación | (c) Implementación segura | (d) Re-test manual + automático | Estado |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| VULN-01 | ✅ `evidencia.md` + código marcado | ✅ `' OR '1'='1' --` (test JVM) | ⬜ F5 | ⬜ F8 | 🟨 |
-| VULN-02 | ✅ `evidencia.md` + código marcado | ✅ `%' OR restringido=1 --` (test JVM) | ⬜ F5 | ⬜ F8 | 🟨 |
-| VULN-03 | ✅ `evidencia.md` + código marcado | ✅ `<img src=x onerror=...>` (test JVM) | ⬜ F5 | ⬜ F8 | 🟨 |
-| VULN-04 | ✅ `evidencia.md` + código marcado | ✅ días `-5`, obs. 50 000 chars | ⬜ F5 | ⬜ F8 | 🟨 |
-| VULN-05 | ✅ `evidencia.md` + código marcado | ✅ sesión en plano (test JVM); ADB pendiente | 🟨 PBKDF2 ya implementado; `EncryptedSharedPreferences` en F5 | ⬜ F8 | 🟨 |
-| VULN-06 | ✅ `evidencia.md` + manifiesto | ✅ `allowBackup/usesCleartextTraffic` en APK + MobSF high | ⬜ F5 | ⬜ F8 | 🟨 |
-| VULN-07 | ✅ `evidencia.md` + manifiesto/log | ✅ MobSF: `allowBackup=true` (warning) + log info | ⬜ F5 (`AppLogger`) | ⬜ F8 | 🟨 |
-| VULN-08 | ✅ `evidencia.md` (APK debug) | 🟨 MobSF ejecutó JADX internamente; falta `out/` explícito | ⬜ F5 (R8 release) | ⬜ F8 | 🟨 |
-| VULN-09 | ✅ `evidencia.md` + código marcado | ✅ `puedeVerAdmin(null)` (test JVM) | ⬜ F5 (`AccessPolicy`) | ⬜ F8 | 🟨 |
+| VULN-01 | ✅ `evidencia.md` + código marcado | ✅ `' OR '1'='1' --` (test JVM) | ✅ `mitigacion.md` + `AuthRepositorySegura` | 🟨 auto ✅ / manual F8 | 🟨 |
+| VULN-02 | ✅ `evidencia.md` + código marcado | ✅ `%' OR restringido=1 --` (test JVM) | ✅ `mitigacion.md` + `LibroRepositorySegura` | 🟨 auto ✅ / manual F8 | 🟨 |
+| VULN-03 | ✅ `evidencia.md` + código marcado | ✅ `<img src=x onerror=...>` (test JVM) | ✅ `mitigacion.md` + `ComprobanteHtmlSegura` + WebView segura | 🟨 auto ✅ / manual F8 | 🟨 |
+| VULN-04 | ✅ `evidencia.md` + código marcado | ✅ días `-5`, obs. 50 000 chars | ✅ `mitigacion.md` + `Validators` | 🟨 auto ✅ / manual F8 | 🟨 |
+| VULN-05 | ✅ `evidencia.md` + código marcado | ✅ sesión en plano (test JVM); ADB pendiente | ✅ `mitigacion.md` + PBKDF2 + `EncryptedSharedPreferences` | 🟨 auto ✅ / ADB F8 | 🟨 |
+| VULN-06 | ✅ `evidencia.md` + manifiesto | ✅ `allowBackup/usesCleartextTraffic` en APK + MobSF high | ✅ `mitigacion.md` + manifiesto segura fusionado | 🟨 manifiesto ✅ / MobSF F8 | 🟨 |
+| VULN-07 | ✅ `evidencia.md` + manifiesto/log | ✅ MobSF: `allowBackup=true` (warning) + log info | ✅ `mitigacion.md` + `AppLogger` + `dataExtractionRules` | 🟨 manifiesto ✅ / logcat F8 | 🟨 |
+| VULN-08 | ✅ `evidencia.md` (APK debug) | 🟨 MobSF ejecutó JADX internamente; falta `out/` explícito | ✅ `mitigacion.md` + R8 release (1 336 177 bytes) | ⬜ F8 (`jadx` + MobSF release) | 🟨 |
+| VULN-09 | ✅ `evidencia.md` + código marcado | ✅ `puedeVerAdmin(null)` (test JVM) | ✅ `mitigacion.md` + `AccessPolicy` en 3 capas | 🟨 auto ✅ / manual F8 | 🟨 |
 
 > Cada carpeta debe contener además capturas, logs, los comandos usados y la salida de las herramientas. Los reportes globales van en `docs/reportes/`.
 
@@ -117,11 +117,11 @@ Ruta base: `docs/evidencias/VULN-XX/`. Nombres de archivo sugeridos (ajustar seg
 
 | Métrica | Antes (`lab-vulnerable`) | Después (`main`) | Fuente | Estado |
 | :--- | :--- | :--- | :--- | :--- |
-| Nº de hallazgos por severidad (crítico/alto/medio/bajo) | 4 ERROR + 3 WARNING (Semgrep); 11 issues (Detekt) | Sin medir (F8) | Semgrep + Detekt | 🟨 |
+| Nº de hallazgos por severidad (crítico/alto/medio/bajo) | 4 ERROR + 3 WARNING (Semgrep); 11 issues (Detekt) | 10 issues (Detekt, todos preexistentes; 0 nuevos en F5); Semgrep sin re-run (F8) | Semgrep + Detekt | 🟨 |
 | Hallazgos Semgrep | **7** (4 SQLi, 1 WebView JS, 1 log sensible, 1 SharedPrefs password) | Sin medir (F8) | `docs/reportes/semgrep.json`, `semgrep.sarif` | ✅ antes |
-| Hallazgos Detekt | **11** (VariableNaming, MaxLineLength, ReturnCount) | Sin medir (F8) | `docs/reportes/detekt.html`, `detekt.sarif` | ✅ antes |
+| Hallazgos Detekt | **11** (VariableNaming, MaxLineLength, ReturnCount) | **10** (los mismos; F5 no añade hallazgos) | `docs/reportes/detekt.html`, `detekt.sarif` | ✅ antes / ✅ F5 sin regresión |
 | Puntaje de seguridad MobSF | **50/100** (5 high, 4 warning, 2 info) | **60/100** (3 high, 3 warning, 2 info) | `docs/reportes/mobsf-estado.md`, `mobsf-vulnerable.pdf`, `mobsf-segura.pdf` | ✅ antes (re-run en F8) |
-| Cobertura de tests (`validation/` + `security/`) | 14 tests en verde (no se midió % aún) | Objetivo ≥80 % (F6) | `./gradlew allTests` | 🟨 |
+| Cobertura de tests (`validation/` + `security/`) | 17 tests en verde al iniciar F5; **42** al cerrar (8 de explotación + 34 comunes/seguros) | Objetivo ≥80 % (F6); % aún sin medir | `./gradlew allTests`, `docs/evidencias/F5-controles.md` | 🟨 |
 | Estado del pipeline | No creado (F7) | No creado (F7) | GitHub Actions | ⬜ |
 | Tiempo de ejecución del pipeline | Sin medir | Sin medir | GitHub Actions | ⬜ |
 | Riesgo residual por VULN (P×I tras control) | — (F4 solo riesgo inicial) | Completar en F8 | `docs/matriz-seguridad.md` | ⬜ |
@@ -158,6 +158,7 @@ Ruta base: `docs/evidencias/VULN-XX/`. Nombres de archivo sugeridos (ajustar seg
 | 25/11/2026 | F3/F4 (ajuste de demo) | Dos ajustes pedidos por el usuario: (1) el buscador vulnerable ahora mantiene `restringido = 0` dentro de cada `AND`, de modo que sin inyección solo aparecen libros públicos y con `%' OR restringido=1 --` aparecen los 3 restringidos; nuevo test `VULN-02 busqueda normal no muestra libros restringidos`; (2) el login tiene dos botones (`Inicio de sesion usuario` / `Inicio de sesion admin`) y `AppState.loginAdmin` navega a Admin sin rol en vulnerable, pero exige `BIBLIOTECARIO` en segura; nuevos tests de login admin vulnerable/segura. `assembleVulnerableDebug assembleSeguraDebug allTests` en verde (17 tests). Reinstalar ambos APK. | `LoginScreen.kt`, `AppState.kt`, `App.kt`, `LibroRepositoryVulnerable.kt`, `NavegacionTest.kt`, `VulnerabilidadTest.kt`, `docs/evidencias/**` | Agente de IA |
 | 25/11/2026 | F3/F4 (corrección RBAC) | Petición final del usuario: eliminar "Panel admin" de la pantalla del usuario y verificar roles en ambos flavors. `CatalogoScreen` ya no recibe `onAdmin`/`rol`/`puedeVerAdmin`; `AppState.loginAdmin` y la ruta `Admin` exigen `Rol.BIBLIOTECARIO` también en vulnerable; campos de login vacíos para que se pidan usuario y contraseña; eliminado `AccesoVulnerable.kt`. SQLi sigue demostrando evasión de password con `biblio1'--`, pero un lector ya no entra al panel. Tests ajustados en verde (17 tests). VULN-09 pasa a 🟨 *mitigado en F4, re-test en F8*. | `CatalogoScreen.kt`, `LoginScreen.kt`, `AppState.kt`, `App.kt`, `AccesoVulnerable.kt` (eliminado), `NavegacionTest.kt`, `VulnerabilidadTest.kt`, `docs/matriz-seguridad.md`, `docs/evidencias/**` | Agente de IA |
 | 25/11/2026 | F3/F4 (reversión a petición del usuario) | El usuario aclaró que **no** quería mitigar el rol todavía: solo separar los dos botones de login para que `' OR '1'='1' --` sirva tanto para usuario como para admin. Se restauró `AccesoVulnerable.kt`, `AppState.loginAdmin` vuelve a ignorar el rol en vulnerable (solo lo exige en segura) y `App.kt` usa el acceso vulnerable en ese flavor. Se mantienen campos vacíos y catálogo sin botón admin. Tests ajustados en verde (17 tests). VULN-09 vuelve a ✅ *explotado, sin mitigar (F5)*. | `ui/vulnerable/AccesoVulnerable.kt` (restaurado), `AppState.kt`, `App.kt`, `NavegacionTest.kt`, `VulnerabilidadTest.kt`, `docs/matriz-seguridad.md`, `docs/evidencias/**` | Agente de IA |
+| 01/12/2026 | F5 (implementación segura) | Controles del flavor segura sin tocar el vulnerable: repositorios `data.segura` inyectados por `ServiceLocator`; `Validators` (rangos/allowlists) en UI y repositorio; `HtmlSanitizer` + `ComprobanteHtmlSegura` + WebView sin JS; PBKDF2 con hash en BD; `SessionStore` con `EncryptedSharedPreferences` (solo userId/rol/expiración); `AccessPolicy` en navegación + casos de uso + repositorio con rol leído de BD; `AppLogger` no-op en release; overlay `src/segura/AndroidManifest.xml` con `usesCleartextTraffic=false`, `networkSecurityConfig` y `dataExtractionRules`; R8 verificado en release. Nueva dependencia declarada: `androidx.security:security-crypto:1.1.0-alpha06`. 4 suites nuevas (Validators, HtmlSanitizer, AccessPolicy, Seguridad) y 13 tests de re-test: **42 tests, 0 fallos**. `assembleVulnerableDebug assembleSeguraDebug assembleSeguraRelease allTests detekt` en verde; Detekt 10 hallazgos, todos preexistentes. Artefacto (c) `mitigacion.md` añadido a las 9 VULN. Re-test manual, MobSF comparativo y `jadx` quedan para F8. | `data/segura/**`, `validation/Validators.kt`, `security/{AccessPolicy,SessionStore,AppLogger}.kt`, `androidMain/**/security/**`, `jvmMain/**/security/**`, `ui/segura/ComprobanteHtmlSegura.kt`, `ui/{AppState,UiDataSource}.kt`, `App.kt`, `di/ServiceLocator.kt`, `data/DatabaseModule.kt`, `Biblioteca.sq`, `src/segura/**`, `proguard-rules.pro`, `gradle/libs.versions.toml`, `composeApp/build.gradle.kts`, `jvmTest/**`, `docs/**` | Agente de IA |
 
 > **Instrucción:** agrega una fila nueva al final cada vez que alimentes este documento. No sobrescribas las filas anteriores.
 

@@ -1,7 +1,7 @@
 # Contexto del Proyecto — BiblioSec
 
 > **Propósito de este archivo:** responder *qué proyecto es este y dónde estamos parados* para que un agente de IA pueda retomar el trabajo sin reconstruir el contexto desde cero.
-> **Estado verificado:** 24/11/2026.
+> **Estado verificado:** 01/12/2026 (F0…F5 completadas; F6 pendiente).
 > **Reglas de trabajo:** ver [`../AGENTS.md`](../AGENTS.md).
 
 ---
@@ -60,9 +60,11 @@ Biblioteca-SDCL/
 
 **F4 verificada:** matriz exportada a `docs/matriz-seguridad.md` (9 filas, riesgo inicial y contingencias); 9 carpetas de evidencia con payloads y resultados reales; Semgrep 7 hallazgos y Detekt 11 hallazgos con reportes en `docs/reportes/`. MobSF ejecutado vía Docker el 25/11: vulnerable **50/100** (5 high, 4 warning) vs. segura **60/100** (3 high, 3 warning); PDF/JSON en `docs/reportes/`. `jadx` aún no se exporta como herramienta independiente, por lo que VULN-08 sigue 🟨 (MobSF lo ejecutó internamente). No había dispositivo conectado (`adb devices` vacío), así que no hay capturas de pantalla.
 
-**No existe todavía:** repositorios seguros (`data.segura`), `Validators`, `AccessPolicy`, `EncryptedSharedPreferences`, `AppLogger`, manifiesto seguro con overlay, workflow de GitHub Actions ni comparativa after.
+**F5 verificada (01/12/2026):** repositorios `data.segura` inyectados por `ServiceLocator` solo cuando `secureMode=true`; `Validators` (rangos/allowlists), `HtmlSanitizer` + `ComprobanteHtmlSegura` + WebView sin JS, PBKDF2 con hash en BD, `SessionStore` con `EncryptedSharedPreferences` (solo userId/rol/expiración), `AccessPolicy` en navegación + casos de uso + repositorio, `AppLogger` no-op en release, overlay `src/segura/AndroidManifest.xml` con cleartext/backup desactivados y R8 activo en release. `./gradlew assembleVulnerableDebug assembleSeguraDebug assembleSeguraRelease allTests detekt` → **BUILD SUCCESSFUL, 42 tests, 0 fallos**. Evidencia consolidada en `docs/evidencias/F5-controles.md` y `mitigacion.md` por VULN.
 
-**Conclusión:** el proyecto está en **F4 completada**; el siguiente paso es **F5 (implementación segura y controles)**.
+**No existe todavía:** suite completa `commonTest` con cobertura ≥80 % (F6), workflow de GitHub Actions (F7), comparativa MobSF/jadx after y riesgo residual (F8), informe IEEE y defensa (F9).
+
+**Conclusión:** el proyecto está en **F5 completada**; el siguiente paso es **F6 (pruebas)**.
 
 > Distinción importante: `.docs/` (ignorado, especificación de entrada) ≠ `docs/` (versionado, entregables del proyecto).
 
@@ -94,8 +96,8 @@ Biblioteca-SDCL/
 | F2 | UI base y navegación por rol | ✅ COMPLETADA y verificada (24/11/2026) |
 | F3 | Implementación vulnerable (`// VULN-n`) | ✅ COMPLETADA y verificada (24/11/2026) |
 | F4 | Matriz de seguridad y pentesting inicial | ✅ COMPLETADA y verificada (24/11/2026) |
-| F5 | Implementación segura y controles | ⬜ PENDIENTE — **siguiente paso** |
-| F6 | Pruebas automatizadas | ⬜ PENDIENTE |
+| F5 | Implementación segura y controles | ✅ COMPLETADA y verificada (01/12/2026) — 42 tests, R8 release y manifiesto seguro verificados |
+| F6 | Pruebas automatizadas | ⬜ PENDIENTE — **siguiente paso** (F5 ya dejó 4 suites nuevas; falta cobertura ≥80 %) |
 | F7 | CI/CD (GitHub Actions) | ⬜ PENDIENTE |
 | F8 | Re-test, reportes y métricas | ⬜ PENDIENTE |
 | F9 | Informe IEEE, presentación y defensa | ⬜ PENDIENTE |
@@ -182,10 +184,10 @@ Las 7 vulnerabilidades exigidas por la guía se cubren con VULN-01 a VULN-08 (SQ
 
 ## 9. Próximo paso concreto para un agente
 
-F4 está cerrada. Si el usuario pide avanzar, empezar por **F5. Implementación segura**:
+F5 está cerrada. Si el usuario pide avanzar, empezar por **F6. Pruebas**:
 
-1. Crear `data/segura/` con repositorios parametrizados (`loginSeguro`, `buscarLibrosSeguro` + filtro por rol), `Validators`, `AccessPolicy`, `AppLogger` y sesión con `EncryptedSharedPreferences`.
-2. Conectar `ServiceLocator` para inyectar esos repositorios cuando `secureMode == true` y dejar la UI sin cambios.
-3. Aplicar `AccessPolicy.require` en navegación, casos de uso y repositorio (VULN-09).
-4. Añadir `androidSegura/AndroidManifest.xml` con `allowBackup="false"`, `usesCleartextTraffic="false"` y `network_security_config` restrictiva (VULN-06/07).
-5. Verificar que los mismos payloads fallan en la app segura y actualizar F5 aquí y en `docs/SeguimientoEntregables.md`.
+1. Completar los casos de la sección 9 de `.docs/sistemaBiblioteca.md` (ya existen `ValidatorsTest`, `HtmlSanitizerTest`, `AccessPolicyTest`, `SeguridadTest`, `PasswordHasherTest` con 42 tests totales).
+2. Medir cobertura real de `validation/` y `security/` (objetivo ≥80 %) y guardar el reporte en `docs/reportes/`.
+3. Verificar `./gradlew allTests` en verde y actualizar la tabla de métricas de `docs/SeguimientoEntregables.md` §5.
+
+Pendiente para F8: re-test manual en dispositivo (sin `adb devices` conectado al cerrar F5), MobSF sobre el APK release y exportación explícita de `jadx`.

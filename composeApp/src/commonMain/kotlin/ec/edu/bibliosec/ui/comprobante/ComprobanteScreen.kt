@@ -35,8 +35,9 @@ fun ComprobanteScreen(
     estado: String,
     onVolver: () -> Unit,
     htmlVulnerable: String? = null,
+    htmlSeguro: String? = null,
 ) {
-    val html = htmlVulnerable ?: """
+    val html = htmlVulnerable ?: htmlSeguro ?: """
         <html><head><meta charset="utf-8">
         <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
         <style>body{font-family:sans-serif;padding:16px}.t{border:1px solid #888;border-radius:8px;padding:12px}</style>

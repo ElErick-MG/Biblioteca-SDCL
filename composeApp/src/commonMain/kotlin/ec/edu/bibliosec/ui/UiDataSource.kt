@@ -54,6 +54,11 @@ class UiDataSource(
             .filter { rol == Rol.BIBLIOTECARIO || !it.restringido }
     }
 
+    /** VULN-05: cierra también la sesión cifrada del repositorio seguro. */
+    fun cerrarSesion() {
+        repos?.auth?.cerrarSesion()
+    }
+
     fun libro(id: Long): Libro? = queries.librosPorId(id).executeAsOneOrNull()?.toDomain()
 
     fun titulosLibros(): Map<Long, String> =

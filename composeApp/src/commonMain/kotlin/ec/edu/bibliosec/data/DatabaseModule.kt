@@ -35,11 +35,11 @@ object DatabaseModule {
         driverCompartido = driver
     }
 
-    fun sembrar(database: BibliotecaDatabase) {
+    fun sembrar(database: BibliotecaDatabase, hashearClaves: Boolean = secureMode) {
         val queries = database.bibliotecaQueries
         val hasher = PasswordHasher()
 
-        fun clave(texto: String): String = if (secureMode) hasher.hash(texto) else texto
+        fun clave(texto: String): String = if (hashearClaves) hasher.hash(texto) else texto
 
         queries.transaction {
             queries.limpiarResenas()

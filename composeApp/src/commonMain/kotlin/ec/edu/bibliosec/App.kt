@@ -8,7 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import ec.edu.bibliosec.db.BibliotecaDatabase
 import ec.edu.bibliosec.di.ServiceLocator
-import ec.edu.bibliosec.domain.Rol
+import ec.edu.bibliosec.security.Accion
+import ec.edu.bibliosec.security.AccessPolicy
 import ec.edu.bibliosec.ui.AccesoDenegadoScreen
 import ec.edu.bibliosec.ui.AppState
 import ec.edu.bibliosec.ui.Ruta
@@ -20,6 +21,7 @@ import ec.edu.bibliosec.ui.login.LoginScreen
 import ec.edu.bibliosec.ui.prestamo.PrestamoScreen
 import ec.edu.bibliosec.ui.prestamos.MisPrestamosScreen
 import ec.edu.bibliosec.ui.resenas.ResenasScreen
+import ec.edu.bibliosec.ui.segura.ComprobanteHtmlSegura
 import ec.edu.bibliosec.ui.vulnerable.AccesoVulnerable
 import ec.edu.bibliosec.ui.vulnerable.ComprobanteHtmlVulnerable
 
@@ -73,25 +75,29 @@ fun App(database: BibliotecaDatabase, resumen: String, esSeguro: Boolean) {
                     onEnviar = { state.enviarPrestamo(ruta.libroId) },
                     onVolver = { state.abrirCatalogo() },
                     permitirObservacionLarga = !esSeguro,
+                    error = state.mensaje,
                 )
 
                 is Ruta.Comprobante -> {
                     val prestamo = source.prestamo(ruta.prestamoId)
+                    val titulo = prestamo?.let { source.libro(it.libroId)?.titulo } ?: "—"
+                    val lector = state.usuario?.nombreCompleto ?: "—"
+                    val observacion = prestamo?.observacion.orEmpty()
+                    val estado = prestamo?.estado?.name ?: "—"
                     ComprobanteScreen(
-                        libro = prestamo?.let { source.libro(it.libroId)?.titulo } ?: "—",
-                        usuario = state.usuario?.nombreCompleto ?: "—",
+                        libro = titulo,
+                        usuario = lector,
                         dias = prestamo?.dias ?: 0,
-                        observacion = prestamo?.observacion.orEmpty(),
-                        estado = prestamo?.estado?.name ?: "—",
+                        observacion = observacion,
+                        estado = estado,
                         onVolver = { state.abrirCatalogo() },
                         htmlVulnerable = if (!esSeguro) {
                             ComprobanteHtmlVulnerable.construir(
-                                libro = prestamo?.let { source.libro(it.libroId)?.titulo } ?: "—",
-                                usuario = state.usuario?.nombreCompleto ?: "—",
-                                dias = prestamo?.dias ?: 0,
-                                observacion = prestamo?.observacion.orEmpty(),
-                                estado = prestamo?.estado?.name ?: "—",
+                                titulo, lector, prestamo?.dias ?: 0, observacion, estado,
                             )
+                        } else null,
+                        htmlSeguro = if (esSeguro) {
+                            ComprobanteHtmlSegura.construir(titulo, lector, prestamo?.dias ?: 0, observacion, estado)
                         } else null,
                     )
                 }
@@ -116,7 +122,7 @@ fun App(database: BibliotecaDatabase, resumen: String, esSeguro: Boolean) {
 
                 Ruta.Admin -> if (
                     if (esSeguro) {
-                        state.usuario?.rol == Rol.BIBLIOTECARIO
+                        AccessPolicy.puede(state.usuario?.rol, Accion.VER_ADMIN)
                     } else {
                         // VULN-09: se ignora el rol en el flavor vulnerable.
                         AccesoVulnerable.puedeVerAdmin(state.usuario?.rol)

@@ -45,6 +45,10 @@ CREATE TABLE Resena (
 loginSeguro:
 SELECT * FROM Usuario WHERE username = ?;
 
+-- El rol se lee por id desde la BD; nunca se toma de preferencias editables (VULN-09).
+usuarioPorId:
+SELECT * FROM Usuario WHERE id = ?;
+
 buscarLibrosSeguro:
 SELECT * FROM Libro
 WHERE restringido = 0

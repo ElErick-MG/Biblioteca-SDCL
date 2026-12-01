@@ -28,6 +28,7 @@ fun PrestamoScreen(
     onEnviar: () -> Unit,
     onVolver: () -> Unit,
     permitirObservacionLarga: Boolean = false,
+    error: String = "",
 ) {
     Column(modifier = Modifier.padding(16.dp)) {
         Text("Solicitud de préstamo", style = MaterialTheme.typography.headlineSmall)
@@ -56,6 +57,9 @@ fun PrestamoScreen(
             minLines = 3,
         )
         Text("${observacion.length}/200 caracteres")
+        if (error.isNotBlank()) {
+            Text(error, color = MaterialTheme.colorScheme.error)
+        }
         Spacer(Modifier.height(12.dp))
         Button(onClick = onEnviar, modifier = Modifier.fillMaxWidth()) {
             Text("Enviar solicitud")
