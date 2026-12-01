@@ -9,5 +9,5 @@ composeApp,ec.edu.bibliosec.security,DatosSesion,0,39,0,2,0,5,0,7,0,6
 composeApp,ec.edu.bibliosec.security,HtmlSanitizer,0,47,0,8,0,11,0,7,0,1
 composeApp,ec.edu.bibliosec.security,AccesoDenegadoException,0,11,0,0,0,2,0,2,0,2
 composeApp,ec.edu.bibliosec.security,Accion,0,55,0,0,0,8,0,1,0,1
-composeApp,ec.edu.bibliosec.validation,Validators,0,233,1,35,0,32,1,28,0,11
+composeApp,ec.edu.bibliosec.validation,Validators,8,265,3,41,0,36,3,30,0,11
 composeApp,ec.edu.bibliosec.validation,ValidationResult.Error,0,9,0,0,0,1,0,2,0,2

@@ -34,12 +34,16 @@ fun AdminScreen(
     onDevolver: (Long) -> Unit,
     onRegistrar: (String, String, String, String, Long, Boolean) -> Unit,
     onVolver: () -> Unit,
+    error: String = "",
 ) {
     val pestaña = remember { mutableStateOf(0) }
 
     Column(modifier = Modifier.padding(16.dp)) {
         Text("Panel del bibliotecario", style = MaterialTheme.typography.headlineSmall)
         TextButton(onClick = onVolver) { Text("Volver al catálogo") }
+        if (error.isNotBlank()) {
+            Text(error, color = MaterialTheme.colorScheme.error)
+        }
         Row {
             Button(onClick = { pestaña.value = 0 }) { Text("Pendientes") }
             Button(onClick = { pestaña.value = 1 }) { Text("Libros") }

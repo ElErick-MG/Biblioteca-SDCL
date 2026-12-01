@@ -247,6 +247,20 @@ class SeguridadTest {
     }
 
     @Test
+    fun `registrar libro como bibliotecario seguro persiste el libro`() {
+        val f = fixture()
+        val state = estadoSeguro(f)
+        state.login("biblio1", "admin123")
+        val antes = f.database.bibliotecaQueries.contarLibros().executeAsOne()
+
+        state.registrarLibro("I-004", "Nuevo libro", "Autor", "Cat", 2, false)
+
+        val despues = f.database.bibliotecaQueries.contarLibros().executeAsOne()
+        assertEquals(antes + 1, despues)
+        assertTrue(state.mensaje.contains("registrado"))
+    }
+
+    @Test
     fun `segura rechaza registrar libro con campos invalidos`() {
         val f = fixture()
         f.repos.auth.login("biblio1", "admin123")

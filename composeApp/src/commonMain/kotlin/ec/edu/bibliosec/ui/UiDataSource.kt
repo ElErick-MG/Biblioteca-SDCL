@@ -119,11 +119,26 @@ class UiDataSource(
         categoria: String,
         copias: Long,
         restringido: Boolean,
-    ) {
-        // INSERT OR IGNORE ya evita ISBN duplicados; runCatching cubre otros fallos del driver.
+    ): Long {
+        // F5: el flavor seguro pasa por el repositorio (RBAC + validación en lógica).
+        repos?.libro?.let { repo ->
+            return repo.registrar(
+                Libro(
+                    id = 0L,
+                    isbn = isbn.trim(),
+                    titulo = titulo.trim(),
+                    autor = autor.trim(),
+                    categoria = categoria.trim(),
+                    copiasDisponibles = copias,
+                    restringido = restringido,
+                ),
+            )
+        }
+        // Vulnerable: INSERT OR IGNORE evita ISBN duplicados sin validación.
         runCatching {
             queries.insertarLibro(isbn, titulo, autor, categoria, copias, if (restringido) 1L else 0L)
         }
+        return queries.todosLosLibros().executeAsList().maxByOrNull { it.id }?.id ?: 0L
     }
 
     fun agregarResena(libroId: Long, usuarioId: Long, comentario: String) {

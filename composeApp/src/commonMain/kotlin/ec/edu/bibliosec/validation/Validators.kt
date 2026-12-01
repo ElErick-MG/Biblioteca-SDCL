@@ -13,7 +13,8 @@ object Validators {
 
     private val codigoEstudiantePattern = Regex("^E\\d{7}$")
     private val usernamePattern = Regex("^[a-zA-Z0-9_.]{3,30}$")
-    private val isbnPattern = Regex("^[0-9Xx-]{10,20}$")
+    // Acepta ISBN-10/13 con guiones o espacios y códigos internos cortos (I-004, LIB-01).
+    private val isbnPattern = Regex("^[A-Za-z0-9][A-Za-z0-9\\- ]{3,23}$")
 
     fun dias(raw: String): ValidationResult {
         val n = raw.trim().toLongOrNull()
@@ -51,10 +52,16 @@ object Validators {
         else -> ValidationResult.Ok
     }
 
-    /** ISBN con allowlist de dígitos, guiones y X (checksum no exigido en la demo). */
-    fun isbn(raw: String): ValidationResult =
-        if (isbnPattern.matches(raw.trim())) ValidationResult.Ok
-        else ValidationResult.Error("ISBN inválido")
+    /** ISBN/código de catálogo con allowlist; se rechazan comillas y operadores SQL. */
+    fun isbn(raw: String): ValidationResult {
+        val valor = raw.trim()
+        return when {
+            valor.length !in 4..24 -> ValidationResult.Error("ISBN inválido (4 a 24 caracteres)")
+            !isbnPattern.matches(valor) -> ValidationResult.Error("ISBN inválido (solo dígitos, guiones y X)")
+            valor.count { it.isDigit() } < 2 -> ValidationResult.Error("ISBN inválido (debe tener dígitos)")
+            else -> ValidationResult.Ok
+        }
+    }
 
     /** Campo de texto general: no vacío, con tope de longitud. */
     fun texto(raw: String, campo: String, max: Int = 120): ValidationResult = when {

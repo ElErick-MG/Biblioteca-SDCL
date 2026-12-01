@@ -101,7 +101,7 @@ Biblioteca-SDCL/
 | F3 | Implementación vulnerable (`// VULN-n`) | ✅ COMPLETADA y verificada (24/11/2026) |
 | F4 | Matriz de seguridad y pentesting inicial | ✅ COMPLETADA y verificada (24/11/2026) |
 | F5 | Implementación segura y controles | ✅ COMPLETADA y verificada (01/12/2026) — 42 tests, R8 release y manifiesto seguro verificados |
-| F6 | Pruebas automatizadas | ✅ COMPLETADA y verificada (01/12/2026) — 49 tests JVM + 14 Android/variante, cobertura 100 % líneas / 96,4 % ramas |
+| F6 | Pruebas automatizadas | ✅ COMPLETADA y verificada (01/12/2026) — 50 tests JVM + 14 Android/variante, cobertura 100 % líneas / 93,7 % ramas |
 | F7 | CI/CD (GitHub Actions) | ✅ COMPLETADA y verificada (01/12/2026) — run fix `success` + APK; SAST vulnerable `failure` |
 | F8 | Re-test, reportes y métricas | ⬜ PENDIENTE — **siguiente paso** |
 | F9 | Informe IEEE, presentación y defensa | ⬜ PENDIENTE |

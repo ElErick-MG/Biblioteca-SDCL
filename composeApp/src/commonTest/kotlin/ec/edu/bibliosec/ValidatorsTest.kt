@@ -55,7 +55,10 @@ class ValidatorsTest {
         assertTrue(ok(Validators.username("lector1")))
         assertTrue(error(Validators.username("biblio1'--")))
         assertTrue(ok(Validators.isbn("978-84-01-0001-1")))
+        assertTrue(ok(Validators.isbn("I-004")))          // código interno corto
+        assertTrue(ok(Validators.isbn("978 84 01 9999 9")))
         assertTrue(error(Validators.isbn("' OR 1=1 --")))
+        assertTrue(error(Validators.isbn("12")))
     }
 
     @Test

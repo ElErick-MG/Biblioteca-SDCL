@@ -2,7 +2,7 @@
 
 > **Proyecto:** `BiblioSec` — Sistema de biblioteca móvil con laboratorio de vulnerabilidades (versión *vulnerable* vs. versión *segura*).
 > **Audiencia:** cualquier agente de IA (Google Antigravity / VS Code / CLI) que trabaje en este repositorio.
-> **Estado verificado:** 01/12/2026 — **F0…F7 completadas**: 49 tests JVM, cobertura 100 % líneas / 96,4 % ramas y CI/CD verificado en Actions. Run #2 verde en `feature/lab-fix-vulnerabilidades` (3 artefactos, APK incluido) y SAST rojo en `feature/lab-vulnerabilidades` (run #3). Siguiente: F8 (re-test manual, `jadx`, MobSF comparativo) y F9.
+> **Estado verificado:** 01/12/2026 — **F0…F7 completadas**: 50 tests JVM, cobertura 100 % líneas / 93,7 % ramas y CI/CD verificado en Actions. Run #2 verde en `feature/lab-fix-vulnerabilidades` (3 artefactos, APK incluido) y SAST rojo en `feature/lab-vulnerabilidades` (run #3). Siguiente: F8 (re-test manual, `jadx`, MobSF comparativo) y F9.
 
 ---
 

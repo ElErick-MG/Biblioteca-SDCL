@@ -18,7 +18,7 @@
 
 | Task | Tests | Fallos |
 | :--- | ---: | ---: |
-| `jvmTest` | **49** | 0 |
+| `jvmTest` | **50** | 0 |
 | `testSeguraDebugUnitTest` (commonTest en Android) | 14 | 0 |
 | `testVulnerableDebugUnitTest` (commonTest en Android) | 14 | 0 |
 
@@ -30,15 +30,19 @@ Tarea `jacocoJvmTestReport`, acotada a los paquetes `ec.edu.bibliosec.validation
 
 | Paquete | Clases | Líneas cubiertas | Cobertura de líneas | Ramas cubiertas | Cobertura de ramas |
 | :--- | ---: | :--- | ---: | :--- | ---: |
-| `validation` | 4 | 33/33 | **100 %** | 35/36 | **97,2 %** |
+| `validation` | 4 | 37/37 | **100 %** | 41/44 | **93,2 %** |
 | `security` | 12 | 62/62 | **100 %** | 18/19 | **94,7 %** |
-| **Total** | 16 | **95/95** | **100 %** | **53/55** | **96,4 %** |
+| **Total** | 16 | **99/99** | **100 %** | **59/63** | **93,7 %** |
 
 Reportes versionados: [`jacoco.xml`](../reportes/jacoco.xml), [`jacoco.csv`](../reportes/jacoco.csv) y [`jacoco-html/`](../reportes/jacoco-html/index.html).
 
 ## Detekt
 
 Tras F6 se mantienen **10 hallazgos**, todos preexistentes (7 en `AdminScreen.kt`, 1 en `UiDataSource.kt`, 2 en los `PasswordHasher` de Android/JVM). `commonTest` fue añadido al source set analizado por Detekt y no aporta hallazgos nuevos.
+
+## Regresión posterior (corrección del registro de libros en segura)
+
+Tras la prueba manual del usuario se añadió el test `SeguridadTest.registrar libro como bibliotecario seguro persiste el libro`, que verifica login como `biblio1`, registro con código interno `I-004`, incremento del número de libros y mensaje de confirmación. `ValidatorsTest` amplió sus casos con `I-004` y un ISBN con espacios. La cobertura y los conteos de arriba ya incluyen esos cambios (50 tests JVM).
 
 ## Pendiente
 

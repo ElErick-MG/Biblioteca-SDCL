@@ -140,6 +140,7 @@ fun App(database: BibliotecaDatabase, resumen: String, esSeguro: Boolean) {
                             state.registrarLibro(isbn, titulo, autor, cat, copias, restringido)
                         },
                         onVolver = { state.abrirCatalogo() },
+                        error = state.mensaje,
                     )
                 } else {
                     AccesoDenegadoScreen(onVolver = { state.abrirCatalogo() })

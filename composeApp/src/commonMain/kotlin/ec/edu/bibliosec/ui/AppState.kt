@@ -10,6 +10,7 @@ import ec.edu.bibliosec.domain.Resena
 import ec.edu.bibliosec.domain.Rol
 import ec.edu.bibliosec.domain.Usuario
 import ec.edu.bibliosec.security.Accion
+import ec.edu.bibliosec.security.AccesoDenegadoException
 import ec.edu.bibliosec.security.AccessPolicy
 import ec.edu.bibliosec.ui.vulnerable.ValidacionVulnerable
 import ec.edu.bibliosec.validation.ValidationResult
@@ -215,6 +216,7 @@ class AppState(
         recargar()
     }
 
+    @Suppress("ReturnCount") // validación: cada error detiene el registro
     fun registrarLibro(
         isbn: String,
         titulo: String,
@@ -237,7 +239,20 @@ class AppState(
                 return
             }
         }
-        source.registrarLibro(isbn, titulo, autor, categoria, copias, restringido)
+        val id = try {
+            source.registrarLibro(isbn, titulo, autor, categoria, copias, restringido)
+        } catch (e: AccesoDenegadoException) {
+            mensaje = e.message ?: "Acceso denegado"
+            return
+        } catch (e: IllegalArgumentException) {
+            mensaje = e.message ?: "No se pudo registrar el libro"
+            return
+        }
+        if (esSeguro && id <= 0L) {
+            mensaje = "No se pudo registrar el libro (ISBN duplicado)"
+            return
+        }
+        mensaje = if (esSeguro) "Libro registrado correctamente" else ""
         recargar()
     }
 
