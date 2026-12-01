@@ -1,7 +1,7 @@
 # Contexto del Proyecto — BiblioSec
 
 > **Propósito de este archivo:** responder *qué proyecto es este y dónde estamos parados* para que un agente de IA pueda retomar el trabajo sin reconstruir el contexto desde cero.
-> **Estado verificado:** 01/12/2026 (F0…F6 completadas; F7 pendiente).
+> **Estado verificado:** 01/12/2026 (F0…F6 completadas; F7 con workflow creado y validado localmente, ejecución en Actions pendiente).
 > **Reglas de trabajo:** ver [`../AGENTS.md`](../AGENTS.md).
 
 ---
@@ -17,7 +17,7 @@
 | Dominio | Biblioteca universitaria: **lectores** buscan libros y solicitan préstamos; el **bibliotecario** aprueba/rechaza, registra libros y marca devoluciones |
 | Stack | Kotlin Multiplatform + Compose Multiplatform + SQLDelight + SQLite; **100 % local, sin backend externo, sin Android Studio** |
 | IDE / entorno | Google Antigravity o VS Code + JDK 17+ + Android SDK Command Line Tools |
-| Repositorio | GitHub con ramas `lab-vulnerable` (hallazgos) y `main` (parches, pipeline en verde) |
+| Repositorio | GitHub con ramas reales `feature/lab-vulnerabilidades` (hallazgos), `feature/lab-fix-vulnerabilidades` (parches) y `main` (pipeline en verde) |
 
 ### Regla ética
 
@@ -64,9 +64,11 @@ Biblioteca-SDCL/
 
 **F6 verificada (01/12/2026):** suites puras migradas a `commonTest` con `kotlin.test` (`ValidatorsTest`, `HtmlSanitizerTest`, `AccessPolicyTest`); `PasswordHasherTest` y `SeguridadTest` (inyección SQL con JDBC) permanecen en `jvmTest` por depender del `actual` de plataforma. Tarea `jacocoJvmTestReport` acotada a `validation/` y `security/`: **100 % de líneas (95/95)** y **96,4 % de ramas (53/55)**, superando el objetivo ≥80 %. `jvmTest`: 49 tests; unit tests Android: 14 por variante; 0 fallos. Reportes en `docs/reportes/jacoco.*` y evidencia en `docs/evidencias/F6-pruebas.md`.
 
-**No existe todavía:** workflow de GitHub Actions (F7), comparativa MobSF/jadx after y riesgo residual (F8), informe IEEE y defensa (F9).
+**F7 (en curso, 01/12/2026):** creado `.github/workflows/devsecops.yml` con los nombres reales de ramas (`main`, `feature/lab-vulnerabilidades`, `feature/lab-fix-vulnerabilidades`); no existe `lab-vulnerable`. Reproducción local del job SAST: **7 hallazgos / EXIT=1** en modo vulnerable y **0 hallazgos / EXIT=0** excluyendo `vulnerable` (reportes `docs/reportes/semgrep-ci-*.sarif`). YAML validado; los jobs de tests/build ya se ejecutaron en F6. **No se ha ejecutado en GitHub Actions**: no se afirma estado rojo/verde remoto ni tiempo de pipeline.
 
-**Conclusión:** el proyecto está en **F6 completada**; el siguiente paso es **F7 (CI/CD)**.
+**No existe todavía:** ejecución remota del pipeline verificada, comparativa MobSF/jadx after y riesgo residual (F8), informe IEEE y defensa (F9).
+
+**Conclusión:** F7 está implementado y validado localmente; falta confirmarlo en Actions antes de cerrarlo y pasar a F8.
 
 > Distinción importante: `.docs/` (ignorado, especificación de entrada) ≠ `docs/` (versionado, entregables del proyecto).
 
@@ -100,7 +102,7 @@ Biblioteca-SDCL/
 | F4 | Matriz de seguridad y pentesting inicial | ✅ COMPLETADA y verificada (24/11/2026) |
 | F5 | Implementación segura y controles | ✅ COMPLETADA y verificada (01/12/2026) — 42 tests, R8 release y manifiesto seguro verificados |
 | F6 | Pruebas automatizadas | ✅ COMPLETADA y verificada (01/12/2026) — 49 tests JVM + 14 Android/variante, cobertura 100 % líneas / 96,4 % ramas |
-| F7 | CI/CD (GitHub Actions) | ⬜ PENDIENTE — **siguiente paso** |
+| F7 | CI/CD (GitHub Actions) | 🟨 EN PROGRESO — workflow creado con ramas reales y validado localmente; ejecución en Actions pendiente |
 | F8 | Re-test, reportes y métricas | ⬜ PENDIENTE |
 | F9 | Informe IEEE, presentación y defensa | ⬜ PENDIENTE |
 
@@ -180,16 +182,15 @@ Las 7 vulnerabilidades exigidas por la guía se cubren con VULN-01 a VULN-08 (SQ
 | **VULN-n** | Identificador de vulnerabilidad; también etiqueta del comentario en el código y del folder de evidencias |
 | **Re-test** | Repetir el mismo payload sobre la versión segura y verificar que falla |
 | **Matriz** | Tabla con trazabilidad Activo → Amenaza (STRIDE) → Vulnerabilidad (CWE/OWASP) → P×I → Control → Contingencia → Evidencia |
-| **lab-vulnerable / main** | Rama con hallazgos (pipeline rojo esperado) / rama con parches (pipeline verde) |
+| **feature/lab-vulnerabilidades / main** | Rama con hallazgos (pipeline rojo esperado) / rama con parches (pipeline verde) |
 
 ---
 
 ## 9. Próximo paso concreto para un agente
 
-F6 está cerrada. Si el usuario pide avanzar, empezar por **F7. CI/CD**:
+F7 tiene el workflow creado en `.github/workflows/devsecops.yml` con los jobs `sast`, `detekt-and-tests` y `build`, disparadores sobre `main`, `feature/lab-vulnerabilidades` y `feature/lab-fix-vulnerabilidades`, y publicación de `semgrep.sarif`, reportes y APK. Falta:
 
-1. Crear `.github/workflows/devsecops.yml` con los jobs `sast` (Semgrep + reglas propias), `detekt-and-tests` (`./gradlew detekt allTests jacocoJvmTestReport`) y `build` (APKs de ambos flavors, con el release segura ofuscado).
-2. Publicar como artefactos `semgrep.sarif`, `detekt.html`, `jacoco.xml` y los APK.
-3. Configurar `continue-on-error` en el job SAST para la rama `lab-vulnerable` y verde en `main`.
+1. Hacer push y comprobar en GitHub Actions que `feature/lab-vulnerabilidades` queda en rojo y `main`/`feature/lab-fix-vulnerabilidades` en verde.
+2. Descargar los artefactos y guardar evidencia real del estado del pipeline y su duración en `docs/evidencias/F7-pipeline.md` y la tabla de métricas.
 
-Pendiente para F8: re-test manual en dispositivo (sin `adb devices` conectado al cerrar F6), MobSF sobre el APK release y exportación explícita de `jadx`.
+Después vendrá F8: re-test manual en dispositivo (sin `adb devices` conectado), MobSF sobre el APK release y exportación explícita de `jadx`.

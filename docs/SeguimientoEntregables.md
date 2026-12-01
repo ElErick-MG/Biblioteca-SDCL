@@ -1,7 +1,7 @@
 # Seguimiento de Entregables y Matriz de Seguridad — Documento vivo
 
 > **Propósito:** concentrar en un solo lugar el avance de la **matriz de seguridad** y de **todos los entregables exigidos por la rúbrica**, para ir alimentándolos fase por fase sin perder trazabilidad.
-> **Estado verificado:** 01/12/2026 — F0…F6 completadas y verificadas; F7…F9 pendientes.
+> **Estado verificado:** 01/12/2026 — F0…F6 completadas; F7 en curso (workflow creado y validado localmente); F8…F9 pendientes.
 > **Reglas de trabajo:** [`../AGENTS.md`](../AGENTS.md) · **Contexto:** [`ContextoProyecto.md`](ContextoProyecto.md) · **Requisitos:** [`Requisitos.md`](Requisitos.md) · **Arquitectura:** [`Arquitectura.md`](Arquitectura.md) · **Especificación maestra:** `.docs/sistemaBiblioteca.md`.
 
 ---
@@ -30,7 +30,7 @@
 | 3 | Diseño/arquitectura y aplicación de controles | **1,5** | `commonMain`, `AccessPolicy`, flavors, repositorios seguros, diagrama | `docs/Arquitectura.md` + código + diagrama Mermaid | F1/F2/F5 | 🟨 (controles aplicados en F5; diagrama pendiente de incluir en el informe F9) |
 | 4 | Corrección, mitigación, contingencia y re-test | **1,5** | Columna *Contingencia* (§3) + re-test manual y automatizado | §3, §4 y §6 de este archivo | F5/F6/F8 | 🟨 (mitigación + re-test automático en F5; re-test manual en F8) |
 | 5 | Reporte de análisis de seguridad (SAST/DAST) | **1,0** | Semgrep + Detekt + MobSF, comparativo antes/después | `docs/reportes/` | F4/F7/F8 | ✅ (Semgrep 7 + Detekt 11 + MobSF 50→60; re-run en F8) |
-| 6 | Pipeline CI/CD básico | **1,0** | `devsecops.yml`: rojo en `lab-vulnerable`, verde en `main`; APK descargable | `.github/workflows/devsecops.yml` + capturas de Actions | F7 | ⬜ |
+| 6 | Pipeline CI/CD básico | **1,0** | `devsecops.yml`: rojo en la rama vulnerable, verde en `main`/fix; APK descargable | `.github/workflows/devsecops.yml` + capturas de Actions | F7 | 🟨 (workflow creado con ramas reales; estado remoto pendiente de push) |
 | 7 | Informe IEEE, presentación y defensa | **1,0** | Informe PDF con 11 secciones + demo en vivo <12 min con `scrcpy` | `docs/informe-ieee/` + presentación + guion (§6) | F9 | ⬜ |
 
 > **Nota:** las VULN-01…08 cubren las 7 vulnerabilidades exigidas (SQLi dividida en login y búsqueda); VULN-09 es bonus.
@@ -41,12 +41,12 @@
 
 | ID | Entregable | Archivo / ubicación | Criterio de aceptación | Fase | Estado | Última actualización |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| E-01 | Repositorio con código e historial de correcciones | GitHub (`lab-vulnerable`, `main`) | Ambas ramas, commits convencionales, PR por VULN, tags `v0.1-vulnerable` / `v1.0-segura` | F0/F7 | ⬜ | — |
+| E-01 | Repositorio con código e historial de correcciones | GitHub (`feature/lab-vulnerabilidades`, `feature/lab-fix-vulnerabilidades`, `main`) | Ambas ramas, commits convencionales, PR por VULN, tags `v0.1-vulnerable` / `v1.0-segura` | F0/F7 | ⬜ | — |
 | E-02 | Diagrama de arquitectura / topología | `docs/Arquitectura.md` §3 + `docs/arquitectura.md` | Mermaid adaptado al flujo local y CI/CD, incluido en el informe | F1/F9 | 🟨 | 24/11/2026 (diagrama listo en Arquitectura.md §3; falta incluirlo en el informe F9) |
 | E-03 | Matriz de seguridad completa | `docs/matriz-seguridad.md` | Columnas completas, 9 filas, trazabilidad y riesgo inicial/residual | F4 | 🟨 | 24/11/2026 (exportada; residual en F8) |
 | E-04 | Evidencias de explotación, mitigación y re-test | `docs/evidencias/VULN-0X/` | 4 artefactos por VULN + antes/después (ver §4) | F4/F8 | 🟨 | 24/11/2026 (8/9 explotación local; sin capturas en dispositivo) |
 | E-05 | Reportes SAST/DAST antes y después | `docs/reportes/` | `semgrep.sarif`, `detekt.html`, `mobsf.pdf`, `jacoco.xml` Comparativa vulnerable vs. segura | F4/F6/F7/F8 | ✅ | 01/12/2026 (Semgrep 7, Detekt 11→10 sin nuevos hallazgos, MobSF 50→60, JaCoCo 100 % líneas; re-run final en F8) |
-| E-06 | Pipeline CI/CD funcionando | `.github/workflows/devsecops.yml` | Capturas: rojo en `lab-vulnerable`, verde en `main`; APK descargable | F7 | ⬜ | — |
+| E-06 | Pipeline CI/CD funcionando | `.github/workflows/devsecops.yml` | Capturas: rojo en `feature/lab-vulnerabilidades`, verde en `main`/`feature/lab-fix-vulnerabilidades`; APK descargable | F7 | 🟨 | 01/12/2026 (workflow creado, YAML válido y SAST reproducido localmente: 7/0 hallazgos; sin ejecución en Actions aún) |
 | E-07 | Demo en vivo con ambas apps | Dispositivo + `scrcpy` | 8 pasos del guion (§6), <12 min, ambas apps instaladas | F9 | ⬜ | — |
 | E-08 | Informe técnico IEEE | `docs/informe-ieee/` + PDF | 11 secciones + referencias; incluye matriz, diagrama y métricas | F9 | ⬜ | — |
 | E-09 | README con credenciales de demo | `README.md` | Usuarios/contraseñas documentados y marcados **solo laboratorio** | F0 | ✅ | 24/11/2026 |
@@ -115,7 +115,7 @@ Ruta base: `docs/evidencias/VULN-XX/`. Nombres de archivo sugeridos (ajustar seg
 
 ## 5. Métricas para el informe IEEE (completar con datos reales)
 
-| Métrica | Antes (`lab-vulnerable`) | Después (`main`) | Fuente | Estado |
+| Métrica | Antes (`feature/lab-vulnerabilidades`) | Después (`main` / `feature/lab-fix-vulnerabilidades`) | Fuente | Estado |
 | :--- | :--- | :--- | :--- | :--- |
 | Nº de hallazgos por severidad (crítico/alto/medio/bajo) | 4 ERROR + 3 WARNING (Semgrep); 11 issues (Detekt) | 10 issues (Detekt, todos preexistentes; 0 nuevos en F5); Semgrep sin re-run (F8) | Semgrep + Detekt | 🟨 |
 | Hallazgos Semgrep | **7** (4 SQLi, 1 WebView JS, 1 log sensible, 1 SharedPrefs password) | Sin medir (F8) | `docs/reportes/semgrep.json`, `semgrep.sarif` | ✅ antes |
@@ -123,8 +123,8 @@ Ruta base: `docs/evidencias/VULN-XX/`. Nombres de archivo sugeridos (ajustar seg
 | Puntaje de seguridad MobSF | **50/100** (5 high, 4 warning, 2 info) | **60/100** (3 high, 3 warning, 2 info) | `docs/reportes/mobsf-estado.md`, `mobsf-vulnerable.pdf`, `mobsf-segura.pdf` | ✅ antes (re-run en F8) |
 | Cobertura de tests (`validation/` + `security/`) | 17 tests en verde al iniciar F5; 42 al cerrar F5 | **100 % líneas (95/95)** y **96,4 % ramas (53/55)** en F6 (objetivo ≥80 % superado) | `./gradlew jacocoJvmTestReport`, `docs/reportes/jacoco.xml`, `docs/evidencias/F6-pruebas.md` | ✅ |
 | Nº de tests automatizados | 17 (F4/F5 inicial) | **49** en `jvmTest` + 14 por variante Android (mismas suites `commonTest`), 0 fallos | `docs/evidencias/F6-pruebas.md` | ✅ |
-| Estado del pipeline | No creado (F7) | No creado (F7) | GitHub Actions | ⬜ |
-| Tiempo de ejecución del pipeline | Sin medir | Sin medir | GitHub Actions | ⬜ |
+| Estado del pipeline | No creado antes de F7 | Workflow creado; SAST local: 7 hallazgos (vulnerable) / 0 (main+fix). Estado en Actions sin medir | `.github/workflows/devsecops.yml`, `docs/evidencias/F7-pipeline.md` | 🟨 |
+| Tiempo de ejecución del pipeline | Sin medir | Sin medir (sin ejecución remota) | GitHub Actions | ⬜ |
 | Riesgo residual por VULN (P×I tras control) | — (F4 solo riesgo inicial) | Completar en F8 | `docs/matriz-seguridad.md` | ⬜ |
 
 ---
@@ -133,7 +133,7 @@ Ruta base: `docs/evidencias/VULN-XX/`. Nombres de archivo sugeridos (ajustar seg
 
 | # | Paso | Tiempo | Estado |
 | :-: | :--- | :---: | :--- |
-| 1 | Pipeline: rojo en `lab-vulnerable`, verde en `main` | 1 min | ⬜ |
+| 1 | Pipeline: rojo en `feature/lab-vulnerabilidades`, verde en `main` y `feature/lab-fix-vulnerabilidades` | 1 min | ⬜ |
 | 2 | App VULN → SQLi login (`' OR '1'='1' --`) → entra como bibliotecario | 1 min | ⬜ |
 | 3 | Buscador con `%' OR restringido=1 --` → libros restringidos | 1 min | ⬜ |
 | 4 | Préstamo con días `-5`/`9999`; observación con `<img onerror>` → `alert` | 2 min | ⬜ |
@@ -161,6 +161,7 @@ Ruta base: `docs/evidencias/VULN-XX/`. Nombres de archivo sugeridos (ajustar seg
 | 25/11/2026 | F3/F4 (reversión a petición del usuario) | El usuario aclaró que **no** quería mitigar el rol todavía: solo separar los dos botones de login para que `' OR '1'='1' --` sirva tanto para usuario como para admin. Se restauró `AccesoVulnerable.kt`, `AppState.loginAdmin` vuelve a ignorar el rol en vulnerable (solo lo exige en segura) y `App.kt` usa el acceso vulnerable en ese flavor. Se mantienen campos vacíos y catálogo sin botón admin. Tests ajustados en verde (17 tests). VULN-09 vuelve a ✅ *explotado, sin mitigar (F5)*. | `ui/vulnerable/AccesoVulnerable.kt` (restaurado), `AppState.kt`, `App.kt`, `NavegacionTest.kt`, `VulnerabilidadTest.kt`, `docs/matriz-seguridad.md`, `docs/evidencias/**` | Agente de IA |
 | 01/12/2026 | F5 (implementación segura) | Controles del flavor segura sin tocar el vulnerable: repositorios `data.segura` inyectados por `ServiceLocator`; `Validators` (rangos/allowlists) en UI y repositorio; `HtmlSanitizer` + `ComprobanteHtmlSegura` + WebView sin JS; PBKDF2 con hash en BD; `SessionStore` con `EncryptedSharedPreferences` (solo userId/rol/expiración); `AccessPolicy` en navegación + casos de uso + repositorio con rol leído de BD; `AppLogger` no-op en release; overlay `src/segura/AndroidManifest.xml` con `usesCleartextTraffic=false`, `networkSecurityConfig` y `dataExtractionRules`; R8 verificado en release. Nueva dependencia declarada: `androidx.security:security-crypto:1.1.0-alpha06`. 4 suites nuevas (Validators, HtmlSanitizer, AccessPolicy, Seguridad) y 13 tests de re-test: **42 tests, 0 fallos**. `assembleVulnerableDebug assembleSeguraDebug assembleSeguraRelease allTests detekt` en verde; Detekt 10 hallazgos, todos preexistentes. Artefacto (c) `mitigacion.md` añadido a las 9 VULN. Re-test manual, MobSF comparativo y `jadx` quedan para F8. | `data/segura/**`, `validation/Validators.kt`, `security/{AccessPolicy,SessionStore,AppLogger}.kt`, `androidMain/**/security/**`, `jvmMain/**/security/**`, `ui/segura/ComprobanteHtmlSegura.kt`, `ui/{AppState,UiDataSource}.kt`, `App.kt`, `di/ServiceLocator.kt`, `data/DatabaseModule.kt`, `Biblioteca.sq`, `src/segura/**`, `proguard-rules.pro`, `gradle/libs.versions.toml`, `composeApp/build.gradle.kts`, `jvmTest/**`, `docs/**` | Agente de IA |
 | 01/12/2026 | F6 (pruebas) | Suites puras migradas a `commonTest` con `kotlin.test` (`ValidatorsTest` 7, `HtmlSanitizerTest` 4, `AccessPolicyTest` 3); `PasswordHasherTest` y los tests de inyección con BD en memoria siguen en `jvmTest` por depender del `actual`/JDBC. Plugin JaCoCo y tarea `jacocoJvmTestReport` acotada a `validation/` y `security/`: **100 % líneas (95/95)** y **96,4 % ramas (53/55)**. `jvmTest`: 49 tests; `testSeguraDebugUnitTest` y `testVulnerableDebugUnitTest`: 14 cada uno; 0 fallos. `assembleVulnerableDebug assembleSeguraDebug assembleSeguraRelease allTests detekt jacocoJvmTestReport` en verde; Detekt sigue en 10 hallazgos preexistentes. Reportes en `docs/reportes/jacoco.xml`, `jacoco.csv` y `jacoco-html/`, evidencia en `docs/evidencias/F6-pruebas.md`. | `composeApp/build.gradle.kts`, `src/commonTest/**`, `src/jvmTest/SeguridadTest.kt`, `docs/reportes/**`, `docs/evidencias/F6-pruebas.md`, `docs/ContextoProyecto.md`, `docs/SeguimientoEntregables.md` | Agente de IA |
+| 01/12/2026 | F7 (CI/CD) | Creado `.github/workflows/devsecops.yml` con ramas reales verificadas (`main`, `feature/lab-vulnerabilidades`, `feature/lab-fix-vulnerabilidades`); no se inventó `lab-vulnerable`. Jobs: `sast` (Semgrep `p/kotlin` + reglas propias; rojo con `continue-on-error` en la rama vulnerable, verde excluyendo `vulnerable` en main/fix), `detekt-and-tests` (`detekt allTests jacocoJvmTestReport`) y `build` (APK debug de ambos flavors + release segura ofuscado), con artefactos. YAML validado y lógica SAST reproducida localmente: 7 hallazgos/EXIT=1 en vulnerable, 0/EXIT=0 en modo main/fix (`docs/reportes/semgrep-ci-*.sarif`). Sin ejecución en GitHub Actions: F7 queda 🟨 y no se afirma estado remoto ni duración. | `.github/workflows/devsecops.yml`, `README.md`, `docs/evidencias/F7-pipeline.md`, `docs/reportes/semgrep-ci-vulnerable.sarif`, `docs/reportes/semgrep-ci-segura.sarif`, `docs/ContextoProyecto.md`, `docs/SeguimientoEntregables.md` | Agente de IA |
 
 > **Instrucción:** agrega una fila nueva al final cada vez que alimentes este documento. No sobrescribas las filas anteriores.
 
@@ -172,6 +173,6 @@ Ruta base: `docs/evidencias/VULN-XX/`. Nombres de archivo sugeridos (ajustar seg
 - [ ] Cada `VULN-n` tiene código vulnerable, payload, evidencia, mitigación y re-test.
 - [ ] La matriz mantiene trazabilidad Activo → Amenaza → Vulnerabilidad → Riesgo → Control → Contingencia.
 - [ ] Ambas apps conviven en el teléfono (sufijos `.vulnerable` / `.segura`).
-- [ ] `main` pasa el pipeline; `lab-vulnerable` conserva los reportes con hallazgos.
+- [ ] `main` y `feature/lab-fix-vulnerabilidades` pasan el pipeline; `feature/lab-vulnerabilidades` conserva los reportes con hallazgos.
 - [ ] Informe IEEE con diagrama, matriz y métricas.
 - [ ] Credenciales de demo documentadas en el README y marcadas como **solo laboratorio**.

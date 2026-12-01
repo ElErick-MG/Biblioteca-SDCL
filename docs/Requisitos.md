@@ -88,7 +88,7 @@ Cada riesgo debe documentar su contingencia: invalidar sesiones, restaurar BD de
 
 ### Métricas de seguridad a reportar
 
-Nº de hallazgos por severidad antes/después · diferencias Semgrep/Detekt entre `lab-vulnerable` y `main` · puntaje MobSF antes/después · cobertura de tests de validación/sanitización/hashing · estado y duración del pipeline · riesgo residual (P×I tras el control).
+Nº de hallazgos por severidad antes/después · diferencias Semgrep/Detekt entre `feature/lab-vulnerabilidades` y `main`/`feature/lab-fix-vulnerabilidades` · puntaje MobSF antes/después · cobertura de tests de validación/sanitización/hashing · estado y duración del pipeline · riesgo residual (P×I tras el control).
 
 ---
 
@@ -123,11 +123,11 @@ Nº de hallazgos por severidad antes/después · diferencias Semgrep/Detekt entr
 
 | ID | Requisito | Fase | Prioridad |
 | :--- | :--- | :--- | :--- |
-| **RC-01** | Workflow `.github/workflows/devsecops.yml` con `push` a `main` y `lab-vulnerable` y `pull_request`; jobs `sast`, `detekt-and-tests`, `build`. | F7 | P0 |
-| **RC-02** | SAST: Semgrep con `p/kotlin`, `p/android` y `.semgrep/biblio-rules.yml`, salida SARIF como artefacto. En `lab-vulnerable`, `continue-on-error` conserva el reporte con hallazgos. | F7 | P0 |
-| **RC-03** | Detekt (`config/detekt/detekt.yml`) y pruebas (`./gradlew testSeguraDebugUnitTest allTests`) con reportes como artefacto. | F7 | P0 |
-| **RC-04** | Build de `assembleVulnerableDebug assembleSeguraDebug` y publicación de los APK como artefacto descargable. | F7 | P0 |
-| **RC-05** | Estrategia de ramas: `lab-vulnerable` (reportes iniciales en rojo) y `main` (parches, pipeline en verde); exclusión documentada de `**/vulnerable/**` en el SAST de `main` o eliminación del paquete en esa rama. | F7 | P0 |
+| **RC-01** | Workflow `.github/workflows/devsecops.yml` con `push` a `main`, `feature/lab-vulnerabilidades` y `feature/lab-fix-vulnerabilidades`, y `pull_request`; jobs `sast`, `detekt-and-tests`, `build`. | F7 | P0 |
+| **RC-02** | SAST: Semgrep con `p/kotlin` y `.semgrep/biblio-rules.yml`, salida SARIF como artefacto. En `feature/lab-vulnerabilidades`, `continue-on-error` conserva el reporte con hallazgos (`p/android` descartado por 404 en F4). | F7 | P0 |
+| **RC-03** | Detekt (`config/detekt/detekt.yml`), `./gradlew detekt allTests jacocoJvmTestReport` con reportes como artefacto. | F7 | P0 |
+| **RC-04** | Build de `assembleVulnerableDebug assembleSeguraDebug assembleSeguraRelease` y publicación de los APK como artefacto descargable. | F7 | P0 |
+| **RC-05** | Estrategia de ramas reales: `feature/lab-vulnerabilidades` (reportes iniciales en rojo) y `main`/`feature/lab-fix-vulnerabilidades` (parches, pipeline en verde); exclusión `--exclude vulnerable` en el SAST de las ramas de parche. No existe `lab-vulnerable`. | F7 | P0 |
 | **RC-06** | Convención de commits (`fix(VULN-01): ...`, `test(VULN-03): ...`) y **un PR por vulnerabilidad**; tags `v0.1-vulnerable` y `v1.0-segura`. | F7 | P0 |
 | **RC-07** | DAST/binario: MobSF vía Docker sobre ambos APK, exportando informes a `docs/reportes/`; revisión de permisos, componentes exportados, `allowBackup`, cleartext, `debuggable`, secretos. | F4/F8 | P0 |
 | **RC-08** | `jadx` comparativo (vulnerable sin ofuscar vs. segura ofuscada) con evidencia en `docs/evidencias/VULN-08/`. | F8 | P0 |
@@ -175,5 +175,5 @@ La entrega se considera completa solo si:
 3. `./gradlew allTests` y `./gradlew detekt` pasan en `main`.
 4. Cada VULN tiene los cuatro artefactos y su carpeta de evidencia (antes/después).
 5. La matriz mantiene trazabilidad completa y el informe IEEE incluye métricas y diagrama.
-6. El pipeline está rojo en `lab-vulnerable` y verde en `main`.
+6. El pipeline está rojo en `feature/lab-vulnerabilidades` y verde en `main` y `feature/lab-fix-vulnerabilidades`.
 7. **Ninguna prueba se ejecutó contra sistemas de terceros.**

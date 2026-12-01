@@ -29,7 +29,7 @@ El elemento arquitectónico central es la **dualidad controlada**: el mismo cód
 | Target móvil (`androidMain`) | Android SDK + `WebView` + `AndroidSqliteDriver` + `EncryptedSharedPreferences` | Compilación del APK, comprobante HTML, almacenamiento seguro de sesión (Keystore), hashing con `javax.crypto` |
 | Target escritorio (`desktopMain`, opcional) | Compose Desktop (JVM) + `JdbcSqliteDriver` | Hot Reload e inspección directa del `.db` |
 | Base de datos local | SQLite + SQLDelight | Usuarios, libros, préstamos, reseñas |
-| Control de versiones y CI/CD | GitHub + GitHub Actions | Ramas `lab-vulnerable` / `main`, pruebas, SAST, build de APK |
+| Control de versiones y CI/CD | GitHub + GitHub Actions | Ramas reales `feature/lab-vulnerabilidades` / `feature/lab-fix-vulnerabilidades` / `main`; pruebas, SAST, build de APK |
 | SAST | Semgrep + Detekt | Concatenación SQL, `WebView` inseguro, secretos, logs sensibles |
 | DAST / binario | MobSF + ADB + `jadx` | Auditoría del APK, manifiesto, permisos, componentes exportados, extracción de datos, decompilación |
 | Proyección en vivo | `scrcpy` | Duplicar la pantalla durante la defensa |
@@ -52,7 +52,7 @@ flowchart LR
     UI --> WV["WebView: comprobante / reseñas"]
   end
   subgraph Dev["Desarrollo y auditoría"]
-    GH["GitHub (lab-vulnerable / main)"] --> GA["GitHub Actions"]
+    GH["GitHub (feature/lab-vulnerabilidades / main)"] --> GA["GitHub Actions"]
     GA --> SAST["Semgrep + Detekt"]
     GA --> TEST["Tests unitarios"]
     GA --> APK["APK artifact"]
@@ -361,8 +361,8 @@ Comando: `./gradlew allTests` (o `testDebugUnitTest`). Objetivo de cobertura: **
 flowchart TD
   PUSH[push / PR] --> SAST[Semgrep + reglas biblio-rules.yml]
   PUSH --> DET[Detekt + allTests]
-  SAST --> |lab-vulnerable: continue-on-error| EVID[Reportes con hallazgos]
-  SAST --> |main: debe pasar| PASS[SAST verde]
+  SAST --> |feature/lab-vulnerabilidades: continue-on-error| EVID[Reportes con hallazgos]
+  SAST --> |main / feature/lab-fix-vulnerabilidades: debe pasar| PASS[SAST verde]
   DET --> BUILD[assembleVulnerableDebug + assembleSeguraDebug]
   PASS --> BUILD
   BUILD --> APK[APK artifact]
@@ -371,9 +371,9 @@ flowchart TD
   APK --> ADB[ADB / scrcpy en dispositivo propio]
 ```
 
-- **SAST:** `--config p/kotlin --config p/android --config .semgrep/biblio-rules.yml --sarif --output semgrep.sarif --error composeApp/src`.
+- **SAST:** `--config p/kotlin --config .semgrep/biblio-rules.yml --sarif --output semgrep.sarif --error composeApp/src` (`p/android` se descartó en F4 porque devolvió 404).
 - **Reglas personalizadas:** `kotlin-sql-concatenation`, `android-webview-js-enabled`, `kotlin-log-sensitive`.
-- **Ramas:** `lab-vulnerable` conserva reportes en rojo; `main` pasa en verde (SAST sobre source sets seguros, con exclusión documentada de `**/vulnerable/**`).
+- **Ramas reales:** `feature/lab-vulnerabilidades` conserva reportes en rojo; `main` y `feature/lab-fix-vulnerabilidades` pasan en verde (SAST sobre source sets seguros, con `--exclude vulnerable`). No existe `lab-vulnerable`.
 - **DAST/binario:** MobSF (Docker, puerto 8000) y `jadx`, con exportación a `docs/reportes/` y evidencias.
 
 ---

@@ -2,7 +2,7 @@
 
 > **Proyecto:** `BiblioSec` — Sistema de biblioteca móvil con laboratorio de vulnerabilidades (versión *vulnerable* vs. versión *segura*).
 > **Audiencia:** cualquier agente de IA (Google Antigravity / VS Code / CLI) que trabaje en este repositorio.
-> **Estado verificado:** 01/12/2026 — **F0…F6 completadas**: 49 tests JVM + 14 por variante Android, 0 fallos; cobertura 100 % líneas / 96,4 % ramas en `validation/` y `security/`. Matriz exportada, Semgrep (7), Detekt (10, todos preexistentes), MobSF ejecutado (vulnerable 50 → segura 60), R8 verificado en release. Faltan `out/` de `jadx` (VULN-08), re-test manual y F7…F9.
+> **Estado verificado:** 01/12/2026 — **F0…F6 completadas** (49 tests JVM, cobertura 100 % líneas / 96,4 % ramas) y **F7 en curso**: workflow creado con las ramas reales (`main`, `feature/lab-vulnerabilidades`, `feature/lab-fix-vulnerabilidades`), YAML validado y SAST reproducido localmente (7 hallazgos vulnerable / 0 en main+fix). Falta ejecutarlo en Actions; después F8 (re-test manual, `jadx`, MobSF comparativo) y F9.
 
 ---
 
@@ -62,6 +62,7 @@
 | Manifiesto | Segura: `allowBackup="false"`, `usesCleartextTraffic="false"`, `networkSecurityConfig`, `dataExtractionRules`. Componentes `exported="false"` salvo `MainActivity` (LAUNCHER) |
 | Contraseñas | Vulnerable: texto plano. Segura: PBKDF2WithHmacSHA256, ≥120 000 iteraciones, salt 16 bytes, formato `iter:saltB64:hashB64` |
 | Dependencia F5 | `androidx.security:security-crypto:1.1.0-alpha06` (declarada en `libs.versions.toml`) para `EncryptedSharedPreferences`; sus anotaciones de compilación se ignoran en `proguard-rules.pro` |
+| CI/CD | Ramas reales: `main`, `feature/lab-vulnerabilidades` (laboratorio, rojo permitido) y `feature/lab-fix-vulnerabilidades` (parches). **No existe `lab-vulnerable`**. Workflow en `.github/workflows/devsecops.yml`: SAST con `--exclude vulnerable` en ramas de parche/main |
 | Sesión | Guardar solo `userId`, `rol` y expiración; cifrada con `EncryptedSharedPreferences` (Keystore) en la versión segura |
 
 ---
@@ -74,10 +75,10 @@
 | **F1. Dominio y BD** | Modelos, `Biblioteca.sq`, `DriverFactory`, seed, interfaces de repositorio, `ServiceLocator` | BD con seed (3 usuarios, 13 libros, 3 restringidos, 2 préstamos, 2 reseñas) | ✅ COMPLETADA (24/11/2026) |
 | **F2. UI base** | Login, Catálogo, Solicitud, Comprobante, Reseñas, Mis préstamos, Panel admin + `@Preview` | Navegación completa por rol (lector → catálogo, bibliotecario → admin) | ✅ COMPLETADA (24/11/2026) |
 | **F3. Implementación vulnerable** | Repositorios, sesión insegura, logs, manifiesto inseguro, WebView sin sanitizar, sin validación. Marcar `// VULN-n` | Payloads VULN-01/02/03/04/05/09 verificados por tests; VULN-06/07 verificados en manifiesto. Evidencia gráfica en F4 | ✅ COMPLETADA (24/11/2026) |
-| **F4. Matriz y pentesting** | Ejecutar ataques, evidencias, matriz, MobSF/Semgrep/Detekt sobre `lab-vulnerable` | Matriz exportada + 8/9 evidencias + Semgrep/Detekt + MobSF 50→60 (VULN-08 pendiente de `out/`) | ✅ COMPLETADA (25/11/2026) |
+| **F4. Matriz y pentesting** | Ejecutar ataques, evidencias, matriz, MobSF/Semgrep/Detekt sobre `feature/lab-vulnerabilidades` | Matriz exportada + 8/9 evidencias + Semgrep/Detekt + MobSF 50→60 (VULN-08 pendiente de `out/`) | ✅ COMPLETADA (25/11/2026) |
 | **F5. Implementación segura** | Repositorios seguros, validadores, sanitizador, hashing, `EncryptedSharedPreferences`, `AccessPolicy`, manifiesto seguro, R8, `AppLogger` | Los mismos payloads fallan en la app segura | ✅ COMPLETADA (01/12/2026): 13 tests de re-test automático + R8 release + manifiesto fusionado; re-test manual en F8 |
 | **F6. Pruebas** | `commonTest` completo (sección 9) | `./gradlew allTests` en verde; cobertura ≥80 % en `validation/` y `security/` | ✅ COMPLETADA (01/12/2026): 49 tests JVM + 14 Android/variante; 100 % líneas y 96,4 % ramas |
-| **F7. CI/CD** | `devsecops.yml`, Detekt, reglas Semgrep, ramas y PRs por VULN | Pipeline rojo en `lab-vulnerable`, verde en `main`; APK descargable | ⬜ PENDIENTE — **siguiente paso** |
+| **F7. CI/CD** | `devsecops.yml`, Detekt, reglas Semgrep, ramas y PRs por VULN | Pipeline rojo en `feature/lab-vulnerabilidades`, verde en `main`/`feature/lab-fix-vulnerabilidades`; APK descargable | 🟨 EN PROGRESO (workflow creado y validado localmente; sin ejecución en Actions) |
 | **F8. Re-test y reportes** | Repetir ataques sobre APK segura, MobSF y `jadx` comparativos, métricas | Evidencias "después" y tabla de métricas llena | ⬜ PENDIENTE |
 | **F9. Informe y defensa** | Informe IEEE, diagrama final, presentación, ensayo con `scrcpy` | Informe en PDF; demo ensayada en <12 min | ⬜ PENDIENTE |
 

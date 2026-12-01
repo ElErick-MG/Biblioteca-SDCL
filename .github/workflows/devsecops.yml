@@ -1,0 +1,117 @@
+name: DevSecOps
+
+# Ramas reales del repositorio (verificadas con `git branch -a`):
+#   main · feature/lab-vulnerabilidades · feature/lab-fix-vulnerabilidades
+# No existe una rama llamada `lab-vulnerable`: se usa el nombre real del laboratorio.
+on:
+  push:
+    branches:
+      - main
+      - feature/lab-vulnerabilidades
+      - feature/lab-fix-vulnerabilidades
+  pull_request:
+
+env:
+  RAMA_LAB: feature/lab-vulnerabilidades
+  RAMA_FIX: feature/lab-fix-vulnerabilidades
+  # En PRs se toma la rama de origen; en push, la rama actual.
+  RAMA_OBJETIVO: ${{ github.event_name == 'pull_request' && github.head_ref || github.ref_name }}
+
+jobs:
+  sast:
+    name: SAST (Semgrep)
+    runs-on: ubuntu-latest
+    # El laboratorio vulnerable debe quedar en rojo; las ramas de parche/main, en verde.
+    continue-on-error: ${{ github.ref == 'refs/heads/feature/lab-vulnerabilidades' || (github.event_name == 'pull_request' && github.head_ref == 'feature/lab-vulnerabilidades') }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Instalar Semgrep
+        run: pip install semgrep
+
+      - name: Escanear código Kotlin
+        shell: bash
+        run: |
+          if [ "$RAMA_OBJETIVO" = "$RAMA_LAB" ]; then
+            echo "Rama vulnerable: se escanea TODO y se esperan hallazgos (fallo permitido)."
+            semgrep scan --config p/kotlin --config .semgrep/biblio-rules.yml \
+              --sarif --output semgrep.sarif --error composeApp/src
+          else
+            echo "Rama de parche/main: se excluye el código de laboratorio vulnerable."
+            semgrep scan --config p/kotlin --config .semgrep/biblio-rules.yml \
+              --exclude vulnerable \
+              --sarif --output semgrep.sarif --error composeApp/src
+          fi
+
+      - name: Publicar reporte Semgrep
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: semgrep-report
+          path: semgrep.sarif
+
+  detekt-and-tests:
+    name: Detekt, tests y cobertura
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: SDK requerido por compileSdk 36
+        run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Detekt + allTests + JaCoCo
+        run: |
+          chmod +x gradlew
+          ./gradlew detekt allTests jacocoJvmTestReport
+
+      - name: Publicar reportes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: |
+            **/build/reports/**
+            **/build/test-results/**
+
+  build:
+    name: APK (vulnerable + segura)
+    needs: [sast, detekt-and-tests]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: SDK requerido por compileSdk 36
+        run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Ensamblar APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleVulnerableDebug assembleSeguraDebug assembleSeguraRelease
+
+      - name: Publicar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: apks
+          path: composeApp/build/outputs/apk/**/*.apk

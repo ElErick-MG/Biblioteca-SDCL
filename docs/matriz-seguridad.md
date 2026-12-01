@@ -1,6 +1,6 @@
 # Matriz de Seguridad — BiblioSec
 
-> **Version:** F4 (pentesting inicial sobre `lab-vulnerable`), 24/11/2026 · **F5 (controles de mitigación implementados), 01/12/2026**.
+> **Version:** F4 (pentesting inicial sobre `feature/lab-vulnerabilidades`), 24/11/2026 · **F5 (controles de mitigación implementados), 01/12/2026**.
 > **Origen:** sección §3 de [`SeguimientoEntregables.md`](SeguimientoEntregables.md), ampliada con los resultados reales de Semgrep, Detekt y las evidencias en [`evidencias/`](evidencias/).
 > **Metodología obligatoria:** Identificar activos → Identificar amenazas → Detectar vulnerabilidades → Valorar riesgos → Proponer controles → Definir contingencia.
 
