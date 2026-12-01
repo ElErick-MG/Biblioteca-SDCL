@@ -20,8 +20,8 @@ Sistema de biblioteca móvil con laboratorio de vulnerabilidades (versión **vul
 | F5. Implementación segura | ✅ Completada y verificada (01/12/2026) |
 | F6. Pruebas | ✅ Completada y verificada (01/12/2026; 49 tests JVM, 100 % líneas) |
 | F7. CI/CD | ✅ Completada y verificada (run verde en fix + SAST rojo en vulnerable) |
-| F8. Re-test y reportes | ⬜ Pendiente |
-| F9. Informe y defensa | ⬜ Pendiente |
+| F8. Re-test y reportes | ✅ Completada (MobSF 49→57→69, jadx comparativo y riesgo residual) |
+| F9. Informe y defensa | ⬜ Pendiente — siguiente paso |
 
 El avance detallado (matriz, entregables, evidencias y métricas) se lleva en [`docs/SeguimientoEntregables.md`](docs/SeguimientoEntregables.md).
 

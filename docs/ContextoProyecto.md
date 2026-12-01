@@ -1,7 +1,7 @@
 # Contexto del Proyecto — BiblioSec
 
 > **Propósito de este archivo:** responder *qué proyecto es este y dónde estamos parados* para que un agente de IA pueda retomar el trabajo sin reconstruir el contexto desde cero.
-> **Estado verificado:** 01/12/2026 (F0…F7 completadas; F8 pendiente).
+> **Estado verificado:** 01/12/2026 (F0…F8 completadas; F9 pendiente).
 > **Reglas de trabajo:** ver [`../AGENTS.md`](../AGENTS.md).
 
 ---
@@ -62,13 +62,15 @@ Biblioteca-SDCL/
 
 **F5 verificada (01/12/2026):** repositorios `data.segura` inyectados por `ServiceLocator` solo cuando `secureMode=true`; `Validators` (rangos/allowlists), `HtmlSanitizer` + `ComprobanteHtmlSegura` + WebView sin JS, PBKDF2 con hash en BD, `SessionStore` con `EncryptedSharedPreferences` (solo userId/rol/expiración), `AccessPolicy` en navegación + casos de uso + repositorio, `AppLogger` no-op en release, overlay `src/segura/AndroidManifest.xml` con cleartext/backup desactivados y R8 activo en release. `./gradlew assembleVulnerableDebug assembleSeguraDebug assembleSeguraRelease allTests detekt` → **BUILD SUCCESSFUL, 42 tests, 0 fallos**. Evidencia consolidada en `docs/evidencias/F5-controles.md` y `mitigacion.md` por VULN.
 
-**F6 verificada (01/12/2026):** suites puras migradas a `commonTest` con `kotlin.test` (`ValidatorsTest`, `HtmlSanitizerTest`, `AccessPolicyTest`); `PasswordHasherTest` y `SeguridadTest` (inyección SQL con JDBC) permanecen en `jvmTest` por depender del `actual` de plataforma. Tarea `jacocoJvmTestReport` acotada a `validation/` y `security/`: **100 % de líneas (95/95)** y **96,4 % de ramas (53/55)**, superando el objetivo ≥80 %. `jvmTest`: 49 tests; unit tests Android: 14 por variante; 0 fallos. Reportes en `docs/reportes/jacoco.*` y evidencia en `docs/evidencias/F6-pruebas.md`.
+**F6 verificada (01/12/2026):** suites puras migradas a `commonTest` con `kotlin.test` (`ValidatorsTest`, `HtmlSanitizerTest`, `AccessPolicyTest`); `PasswordHasherTest` y `SeguridadTest` (inyección SQL con JDBC) permanecen en `jvmTest` por depender del `actual` de plataforma. Tarea `jacocoJvmTestReport` acotada a `validation/` y `security/`: **100 % de líneas (99/99)** y **93,7 % de ramas (59/63)**, superando el objetivo ≥80 %. `jvmTest`: 50 tests; unit tests Android: 14 por variante; 0 fallos. Reportes en `docs/reportes/jacoco.*` y evidencia en `docs/evidencias/F6-pruebas.md`.
 
 **F7 verificada (01/12/2026):** `.github/workflows/devsecops.yml` con los nombres reales de ramas; no existe `lab-vulnerable`. En GitHub Actions: run #2 (`46704950293`) **`success`** en `feature/lab-fix-vulnerabilidades` con 7 min 36 s y artefactos `apks` (25,5 MB), `semgrep-report` y `reports`; run #3 (`46706273573`) con **SAST en `failure`** en `feature/lab-vulnerabilidades` y reporte publicado. El commit `7fadf75` de la rama vulnerable añadió **solo el workflow** (`git diff --stat`: 1 archivo), sin tocar código, mitigaciones ni el flujo F4. Evidencia en `docs/evidencias/F7-pipeline.md`.
 
-**No existe todavía:** comparativa MobSF/jadx after y riesgo residual (F8), informe IEEE y defensa (F9).
+**F8 verificada (01/12/2026):** re-test manual confirmado por el usuario (ataques corregidos en la app segura); MobSF re-scan con puntajes **49** (vulnerable debug) → **57** (segura debug) → **69** (segura release con R8); `jadx 1.5.7` exportó 8 333 fuentes del vulnerable y 2 975 del segura release (paquete `vulnerable` eliminado, clases ofuscadas), comprimidas en `out_vuln.zip`/`out_segura.zip`. Riesgo residual completado (3–6 Bajo). Evidencia en `docs/evidencias/F8-retest.md`.
 
-**Conclusión:** F7 completada; el siguiente paso es **F8 (re-test y reportes)**.
+**No existe todavía:** informe IEEE, presentación y ensayo con `scrcpy` (F9).
+
+**Conclusión:** F8 completada; el siguiente paso es **F9 (informe y defensa)**.
 
 > Distinción importante: `.docs/` (ignorado, especificación de entrada) ≠ `docs/` (versionado, entregables del proyecto).
 
@@ -103,8 +105,8 @@ Biblioteca-SDCL/
 | F5 | Implementación segura y controles | ✅ COMPLETADA y verificada (01/12/2026) — 42 tests, R8 release y manifiesto seguro verificados |
 | F6 | Pruebas automatizadas | ✅ COMPLETADA y verificada (01/12/2026) — 50 tests JVM + 14 Android/variante, cobertura 100 % líneas / 93,7 % ramas |
 | F7 | CI/CD (GitHub Actions) | ✅ COMPLETADA y verificada (01/12/2026) — run fix `success` + APK; SAST vulnerable `failure` |
-| F8 | Re-test, reportes y métricas | ⬜ PENDIENTE — **siguiente paso** |
-| F9 | Informe IEEE, presentación y defensa | ⬜ PENDIENTE |
+| F8 | Re-test, reportes y métricas | ✅ COMPLETADA y verificada (01/12/2026) — re-test manual, MobSF 49→57→69, jadx y riesgo residual |
+| F9 | Informe IEEE, presentación y defensa | ⬜ PENDIENTE — **siguiente paso** |
 
 ---
 
@@ -188,8 +190,8 @@ Las 7 vulnerabilidades exigidas por la guía se cubren con VULN-01 a VULN-08 (SQ
 
 ## 9. Próximo paso concreto para un agente
 
-F7 está cerrada: workflow con `sast`, `detekt-and-tests` y `build`; run #2 verde en `feature/lab-fix-vulnerabilidades` con APK publicado y SAST rojo en `feature/lab-vulnerabilidades` (run #3). Si el usuario pide avanzar, empezar por **F8. Re-test y reportes**:
+F8 está cerrada: re-test manual confirmado, MobSF 49→57→69, jadx comparativo exportado y riesgo residual completado. Si el usuario pide avanzar, empezar por **F9. Informe y defensa**:
 
-1. Repetir los payloads sobre la APK segura en dispositivo propio (sin `adb devices` conectado al cerrar F7).
-2. Ejecutar MobSF sobre el APK release ofuscado y exportar `jadx` explícitamente (`out/`) para completar VULN-08.
-3. Llenar la columna de riesgo residual (P×I) en `docs/matriz-seguridad.md` y las métricas "después" en `docs/SeguimientoEntregables.md` §5.
+1. Redactar el informe IEEE (11 secciones) con matriz, arquitectura y métricas de `docs/SeguimientoEntregables.md` §5.
+2. Incorporar el diagrama Mermaid de `docs/Arquitectura.md` §3 y las evidencias de `docs/evidencias/`.
+3. Preparar el guion de demo (<12 min) con ambas apps instaladas y `scrcpy`; ensayarlo en dispositivo propio.

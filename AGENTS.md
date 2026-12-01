@@ -2,7 +2,7 @@
 
 > **Proyecto:** `BiblioSec` — Sistema de biblioteca móvil con laboratorio de vulnerabilidades (versión *vulnerable* vs. versión *segura*).
 > **Audiencia:** cualquier agente de IA (Google Antigravity / VS Code / CLI) que trabaje en este repositorio.
-> **Estado verificado:** 01/12/2026 — **F0…F7 completadas**: 50 tests JVM, cobertura 100 % líneas / 93,7 % ramas y CI/CD verificado en Actions. Run #2 verde en `feature/lab-fix-vulnerabilidades` (3 artefactos, APK incluido) y SAST rojo en `feature/lab-vulnerabilidades` (run #3). Siguiente: F8 (re-test manual, `jadx`, MobSF comparativo) y F9.
+> **Estado verificado:** 01/12/2026 — **F0…F8 completadas**: 50 tests JVM, cobertura 100 % líneas / 93,7 % ramas, CI/CD verificado, re-test manual confirmado, MobSF 49→57→69 y `jadx` comparativo exportado. Siguiente: F9 (informe IEEE, diagrama, presentación y ensayo con `scrcpy`).
 
 ---
 
@@ -75,11 +75,11 @@
 | **F1. Dominio y BD** | Modelos, `Biblioteca.sq`, `DriverFactory`, seed, interfaces de repositorio, `ServiceLocator` | BD con seed (3 usuarios, 13 libros, 3 restringidos, 2 préstamos, 2 reseñas) | ✅ COMPLETADA (24/11/2026) |
 | **F2. UI base** | Login, Catálogo, Solicitud, Comprobante, Reseñas, Mis préstamos, Panel admin + `@Preview` | Navegación completa por rol (lector → catálogo, bibliotecario → admin) | ✅ COMPLETADA (24/11/2026) |
 | **F3. Implementación vulnerable** | Repositorios, sesión insegura, logs, manifiesto inseguro, WebView sin sanitizar, sin validación. Marcar `// VULN-n` | Payloads VULN-01/02/03/04/05/09 verificados por tests; VULN-06/07 verificados en manifiesto. Evidencia gráfica en F4 | ✅ COMPLETADA (24/11/2026) |
-| **F4. Matriz y pentesting** | Ejecutar ataques, evidencias, matriz, MobSF/Semgrep/Detekt sobre `feature/lab-vulnerabilidades` | Matriz exportada + 8/9 evidencias + Semgrep/Detekt + MobSF 50→60 (VULN-08 pendiente de `out/`) | ✅ COMPLETADA (25/11/2026) |
+| **F4. Matriz y pentesting** | Ejecutar ataques, evidencias, matriz, MobSF/Semgrep/Detekt sobre `feature/lab-vulnerabilidades` | Matriz exportada + 9/9 evidencias (VULN-08 cerrada en F8) + Semgrep/Detekt + MobSF inicial 50→60 | ✅ COMPLETADA (25/11/2026) |
 | **F5. Implementación segura** | Repositorios seguros, validadores, sanitizador, hashing, `EncryptedSharedPreferences`, `AccessPolicy`, manifiesto seguro, R8, `AppLogger` | Los mismos payloads fallan en la app segura | ✅ COMPLETADA (01/12/2026): 13 tests de re-test automático + R8 release + manifiesto fusionado; re-test manual en F8 |
-| **F6. Pruebas** | `commonTest` completo (sección 9) | `./gradlew allTests` en verde; cobertura ≥80 % en `validation/` y `security/` | ✅ COMPLETADA (01/12/2026): 49 tests JVM + 14 Android/variante; 100 % líneas y 96,4 % ramas |
+| **F6. Pruebas** | `commonTest` completo (sección 9) | `./gradlew allTests` en verde; cobertura ≥80 % en `validation/` y `security/` | ✅ COMPLETADA (01/12/2026): 50 tests JVM + 14 Android/variante; 100 % líneas y 93,7 % ramas |
 | **F7. CI/CD** | `devsecops.yml`, Detekt, reglas Semgrep, ramas y PRs por VULN | Pipeline rojo en `feature/lab-vulnerabilidades`, verde en `main`/`feature/lab-fix-vulnerabilidades`; APK descargable | ✅ COMPLETADA (01/12/2026): run #2 `success` con APK; run #3 SAST `failure` con reporte publicado |
-| **F8. Re-test y reportes** | Repetir ataques sobre APK segura, MobSF y `jadx` comparativos, métricas | Evidencias "después" y tabla de métricas llena | ⬜ PENDIENTE — **siguiente paso** |
+| **F8. Re-test y reportes** | Repetir ataques sobre APK segura, MobSF y `jadx` comparativos, métricas | Evidencias "después" y tabla de métricas llena | ✅ COMPLETADA (01/12/2026): re-test manual confirmado, MobSF 49→57→69, jadx `out/` exportado y riesgo residual completado |
 | **F9. Informe y defensa** | Informe IEEE, diagrama final, presentación, ensayo con `scrcpy` | Informe en PDF; demo ensayada en <12 min | ⬜ PENDIENTE |
 
 > El primer avance (13/11/2026) ya transcurrió: si no se entregó, prioriza F1–F4 como base de la entrega final (21–22 enero de 2027).

@@ -26,10 +26,10 @@
 | # | Criterio de la rúbrica | Puntos | Dónde se demuestra (evidencia) | Entregable / archivo | Fase | Estado |
 | :-: | :--- | :---: | :--- | :--- | :--- | :--- |
 | 1 | Análisis de activos, amenazas, vulnerabilidades, riesgos y matriz | **2,0** | Inventario A1–A8 (§3.1), STRIDE, CWE/OWASP, P×I, matriz ampliada | `docs/matriz-seguridad.md` (desde §3 de este archivo) | F4 | ✅ |
-| 2 | Pentesting controlado (SQLi, XSS, Input Validation y controles móviles) | **2,0** | Payloads ejecutados y capturados por VULN | `docs/evidencias/VULN-01 … VULN-09/` | F4/F8 | 🟨 (8 de 9 verificados; capturas en dispositivo y `jadx` en F8) |
+| 2 | Pentesting controlado (SQLi, XSS, Input Validation y controles móviles) | **2,0** | Payloads ejecutados y capturados por VULN | `docs/evidencias/VULN-01 … VULN-09/`, `F8-retest.md` | F4/F8 | ✅ (9/9 verificados; re-test manual confirmado por el usuario; `jadx` exportado. Sin capturas nuevas desde este entorno) |
 | 3 | Diseño/arquitectura y aplicación de controles | **1,5** | `commonMain`, `AccessPolicy`, flavors, repositorios seguros, diagrama | `docs/Arquitectura.md` + código + diagrama Mermaid | F1/F2/F5 | 🟨 (controles aplicados en F5; diagrama pendiente de incluir en el informe F9) |
-| 4 | Corrección, mitigación, contingencia y re-test | **1,5** | Columna *Contingencia* (§3) + re-test manual y automatizado | §3, §4 y §6 de este archivo | F5/F6/F8 | 🟨 (mitigación + re-test automático en F5; re-test manual en F8) |
-| 5 | Reporte de análisis de seguridad (SAST/DAST) | **1,0** | Semgrep + Detekt + MobSF, comparativo antes/después | `docs/reportes/` | F4/F7/F8 | ✅ (Semgrep 7 + Detekt 11 + MobSF 50→60; re-run en F8) |
+| 4 | Corrección, mitigación, contingencia y re-test | **1,5** | Columna *Contingencia* (§3) + re-test manual y automatizado | §3, §4 y §6, `docs/evidencias/F8-retest.md` | F5/F6/F8 | ✅ (mitigación + re-test automático en F5/F6 + re-test manual confirmado en F8) |
+| 5 | Reporte de análisis de seguridad (SAST/DAST) | **1,0** | Semgrep + Detekt + MobSF, comparativo antes/después | `docs/reportes/` | F4/F7/F8 | ✅ (Semgrep 7→0 en fix, Detekt 11→10, MobSF 49→57→69; jadx comparativo) |
 | 6 | Pipeline CI/CD básico | **1,0** | `devsecops.yml`: rojo en la rama vulnerable, verde en `main`/fix; APK descargable | `.github/workflows/devsecops.yml` + runs #2/#3 y artefactos | F7 | ✅ (run #2 `success`, SAST run #3 `failure`, APK descargable) |
 | 7 | Informe IEEE, presentación y defensa | **1,0** | Informe PDF con 11 secciones + demo en vivo <12 min con `scrcpy` | `docs/informe-ieee/` + presentación + guion (§6) | F9 | ⬜ |
 
@@ -43,9 +43,9 @@
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | E-01 | Repositorio con código e historial de correcciones | GitHub (`feature/lab-vulnerabilidades`, `feature/lab-fix-vulnerabilidades`, `main`) | Ambas ramas, commits convencionales, PR por VULN, tags `v0.1-vulnerable` / `v1.0-segura` | F0/F7 | ⬜ | — |
 | E-02 | Diagrama de arquitectura / topología | `docs/Arquitectura.md` §3 + `docs/arquitectura.md` | Mermaid adaptado al flujo local y CI/CD, incluido en el informe | F1/F9 | 🟨 | 24/11/2026 (diagrama listo en Arquitectura.md §3; falta incluirlo en el informe F9) |
-| E-03 | Matriz de seguridad completa | `docs/matriz-seguridad.md` | Columnas completas, 9 filas, trazabilidad y riesgo inicial/residual | F4 | 🟨 | 24/11/2026 (exportada; residual en F8) |
-| E-04 | Evidencias de explotación, mitigación y re-test | `docs/evidencias/VULN-0X/` | 4 artefactos por VULN + antes/después (ver §4) | F4/F8 | 🟨 | 24/11/2026 (8/9 explotación local; sin capturas en dispositivo) |
-| E-05 | Reportes SAST/DAST antes y después | `docs/reportes/` | `semgrep.sarif`, `detekt.html`, `mobsf.pdf`, `jacoco.xml` Comparativa vulnerable vs. segura | F4/F6/F7/F8 | ✅ | 01/12/2026 (Semgrep 7, Detekt 11→10 sin nuevos hallazgos, MobSF 50→60, JaCoCo 100 % líneas; re-run final en F8) |
+| E-03 | Matriz de seguridad completa | `docs/matriz-seguridad.md` | Columnas completas, 9 filas, trazabilidad y riesgo inicial/residual | F4/F8 | ✅ | 01/12/2026 (9 filas con riesgo residual 3–6 Bajo) |
+| E-04 | Evidencias de explotación, mitigación y re-test | `docs/evidencias/VULN-0X/`, `F8-retest.md` | 4 artefactos por VULN + antes/después (ver §4) | F4/F8 | ✅ | 01/12/2026 (9/9 con mitigación y re-test automático; re-test manual reportado; sin capturas nuevas desde este entorno) |
+| E-05 | Reportes SAST/DAST antes y después | `docs/reportes/` | `semgrep.sarif`, `detekt.html`, `mobsf.pdf`, `jacoco.xml` Comparativa vulnerable vs. segura | F4/F6/F7/F8 | ✅ | 01/12/2026 (Semgrep 7→0 en fix, Detekt 11→10, MobSF 49→57→69 + release, JaCoCo 100 % líneas, jadx comparativo) |
 | E-06 | Pipeline CI/CD funcionando | `.github/workflows/devsecops.yml` | Rojo en `feature/lab-vulnerabilidades`, verde en `main`/`feature/lab-fix-vulnerabilidades`; APK descargable | F7 | ✅ | 01/12/2026 (run #2 `success` con `apks`/`reports`/`semgrep-report`; run #3 SAST `failure` con reporte publicado) |
 | E-07 | Demo en vivo con ambas apps | Dispositivo + `scrcpy` | 8 pasos del guion (§6), <12 min, ambas apps instaladas | F9 | ⬜ | — |
 | E-08 | Informe técnico IEEE | `docs/informe-ieee/` + PDF | 11 secciones + referencias; incluye matriz, diagrama y métricas | F9 | ⬜ | — |
@@ -56,21 +56,21 @@
 
 ## 3. Matriz de seguridad (borrador vivo → exportar a `docs/matriz-seguridad.md` en F4)
 
-> **Estado F4 (actualizado 25/11/2026):** VULN-01…07 y VULN-09 en ✅ *Verificado* con evidencia local real (tests JVM, manifiesto empaquetado, Semgrep/Detekt y MobSF). MobSF ya se ejecutó: 50 (vulnerable) → 60 (segura). VULN-08 sigue 🟨 porque no se exportó un `out/` de JADX (MobSF lo ejecutó internamente). La matriz formal está en [`matriz-seguridad.md`](matriz-seguridad.md). El riesgo residual y las capturas en dispositivo se completan en F8.
+> **Estado F8 (actualizado 01/12/2026):** las 9 VULN en ✅ *Verificado*. Re-test manual reportado por el usuario; MobSF re-scan 49 (vulnerable debug) → 57 (segura debug) → 69 (segura release con R8); `jadx 1.5.7` exportado con `out_vuln.zip`/`out_segura.zip`. Matriz formal en [`matriz-seguridad.md`](matriz-seguridad.md), con riesgo residual completado. Evidencia consolidada en [`evidencias/F8-retest.md`](evidencias/F8-retest.md). No hay capturas nuevas desde este entorno (sin `adb devices`).
 
 **Columnas obligatorias:** Activo · Amenaza (STRIDE) · Vulnerabilidad (CWE / OWASP Mobile) · Probabilidad (1-5) · Impacto (1-5) · Riesgo P×I · Control / Mitigación · Contingencia · Responsable · Estado · Evidencia.
 
 | # | Activo | Amenaza (STRIDE) | Vulnerabilidad | P | I | Riesgo | Control / Mitigación | Contingencia | Responsable | P×I residual | Estado | Evidencia |
 | :-: | :--- | :--- | :--- | :-: | :-: | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | A1/A2 SQLite, credenciales | Spoofing, Elevation of Privilege | **SQLi en login** (CWE-89; M4/M7) · VULN-01 | 5 | 5 | **25 Alto** | Consultas parametrizadas (`WHERE username = ?`) + verificación de hash en código; error genérico; límite de intentos | Invalidar sesiones, restaurar BD desde copia, forzar cambio de contraseñas, parche inmediato | Por asignar | — | ✅ | `VULN-01/` |
-| 2 | A4 Libros restringidos | Information Disclosure | **SQLi en buscador** (CWE-89): `%' OR restringido=1 --`, `UNION SELECT` · VULN-02 | 4 | 4 | **16 Alto** | Query parametrizada + filtro `restringido = 0` por rol en repositorio; longitud ≤ 60 | Auditar accesos, rotar/reclasificar libros expuestos, parche | Por asignar | — | ✅ | `VULN-02/` |
-| 3 | A7 `WebView` | Tampering, Information Disclosure | **XSS** en comprobante y reseñas (CWE-79) · VULN-03 | 4 | 4 | **16 Alto** | `HtmlSanitizer.escape()` + `javaScriptEnabled=false` + CSP `default-src 'none'` | Purgar registros contaminados, eliminar reseñas maliciosas, parche | Por asignar | — | ✅ | `VULN-03/` |
-| 4 | A5 Préstamos | Tampering, Denial of Service | **Input Validation** deficiente (CWE-20) · VULN-04 | 5 | 3 | **15 Alto** | Validadores allowlist/rangos en `commonMain` + tests + `CHECK` en BD | Revertir registros inválidos, reglas de integridad en BD | Por asignar | — | ✅ | `VULN-04/` |
-| 5 | A2/A3 Credenciales y sesión | Information Disclosure | **Almacenamiento inseguro** (CWE-256/312; M9) · VULN-05 | 4 | 5 | **20 Alto** | PBKDF2/SHA-256 + salt; `EncryptedSharedPreferences` (Keystore) | Forzar reset masivo de contraseñas y cierre de sesiones | Por asignar | — | ✅ | `VULN-05/` |
-| 6 | A1 Comunicaciones | Information Disclosure (MitM) | **Cleartext traffic** (CWE-319; M5) · VULN-06 | 2 | 3 | **6 Bajo** | `usesCleartextTraffic="false"` + `network_security_config` | Bloquear dominios, rotar secretos expuestos | Por asignar | — | ✅ | `VULN-06/` |
-| 7 | A1/A3 Datos locales y logs | Information Disclosure | **Backup habilitado + logs sensibles** (CWE-532/921; M9) · VULN-07 | 4 | 4 | **16 Alto** | `allowBackup="false"` + `dataExtractionRules` + eliminar logs en release (`AppLogger`) | Revocar credenciales filtradas, depurar logs | Por asignar | — | ✅ | `VULN-07/` |
-| 8 | A8 `.apk` | Information Disclosure, Tampering | **Ingeniería inversa** sin ofuscación (CWE-693; M7) · VULN-08 | 4 | 3 | **12 Medio** | R8/ProGuard (`isMinifyEnabled`, `isShrinkResources`) | Rotar constantes/claves expuestas y republicar build | Por asignar | — | 🟨 | `VULN-08/` |
-| 9 | A6 Panel admin | Elevation of Privilege | **Control de acceso roto** (CWE-862/285; M3) · VULN-09 *(bonus)* | 4 | 5 | **20 Alto** | `AccessPolicy` + RBAC en UI **y** repositorio/casos de uso; rol leído de BD | Auditar acciones administrativas, revertir aprobaciones indebidas | Por asignar | — | ✅ | `VULN-09/` |
+| 1 | A1/A2 SQLite, credenciales | Spoofing, Elevation of Privilege | **SQLi en login** (CWE-89; M4/M7) · VULN-01 | 5 | 5 | **25 Alto** | Consultas parametrizadas (`WHERE username = ?`) + verificación de hash en código; error genérico; límite de intentos | Invalidar sesiones, restaurar BD desde copia, forzar cambio de contraseñas, parche inmediato | Por asignar | 5 Bajo | ✅ | `VULN-01/` |
+| 2 | A4 Libros restringidos | Information Disclosure | **SQLi en buscador** (CWE-89): `%' OR restringido=1 --`, `UNION SELECT` · VULN-02 | 4 | 4 | **16 Alto** | Query parametrizada + filtro `restringido = 0` por rol en repositorio; longitud ≤ 60 | Auditar accesos, rotar/reclasificar libros expuestos, parche | Por asignar | 4 Bajo | ✅ | `VULN-02/` |
+| 3 | A7 `WebView` | Tampering, Information Disclosure | **XSS** en comprobante y reseñas (CWE-79) · VULN-03 | 4 | 4 | **16 Alto** | `HtmlSanitizer.escape()` + `javaScriptEnabled=false` + CSP `default-src 'none'` | Purgar registros contaminados, eliminar reseñas maliciosas, parche | Por asignar | 4 Bajo | ✅ | `VULN-03/` |
+| 4 | A5 Préstamos | Tampering, Denial of Service | **Input Validation** deficiente (CWE-20) · VULN-04 | 5 | 3 | **15 Alto** | Validadores allowlist/rangos en `commonMain` + validación duplicada en casos de uso y repositorio + tests (sin `CHECK` en BD para no romper la demo vulnerable) | Revertir registros inválidos, reglas de integridad en BD | Por asignar | 6 Bajo | ✅ | `VULN-04/` |
+| 5 | A2/A3 Credenciales y sesión | Information Disclosure | **Almacenamiento inseguro** (CWE-256/312; M9) · VULN-05 | 4 | 5 | **20 Alto** | PBKDF2/SHA-256 + salt; `EncryptedSharedPreferences` (Keystore) | Forzar reset masivo de contraseñas y cierre de sesiones | Por asignar | 5 Bajo | ✅ | `VULN-05/` |
+| 6 | A1 Comunicaciones | Information Disclosure (MitM) | **Cleartext traffic** (CWE-319; M5) · VULN-06 | 2 | 3 | **6 Bajo** | `usesCleartextTraffic="false"` + `network_security_config` | Bloquear dominios, rotar secretos expuestos | Por asignar | 3 Bajo | ✅ | `VULN-06/` |
+| 7 | A1/A3 Datos locales y logs | Information Disclosure | **Backup habilitado + logs sensibles** (CWE-532/921; M9) · VULN-07 | 4 | 4 | **16 Alto** | `allowBackup="false"` + `dataExtractionRules` + eliminar logs en release (`AppLogger`) | Revocar credenciales filtradas, depurar logs | Por asignar | 4 Bajo | ✅ | `VULN-07/` |
+| 8 | A8 `.apk` | Information Disclosure, Tampering | **Ingeniería inversa** sin ofuscación (CWE-693; M7) · VULN-08 | 4 | 3 | **12 Medio** | R8/ProGuard (`isMinifyEnabled`, `isShrinkResources`) | Rotar constantes/claves expuestas y republicar build | Por asignar | 6 Bajo | ✅ | `VULN-08/` |
+| 9 | A6 Panel admin | Elevation of Privilege | **Control de acceso roto** (CWE-862/285; M3) · VULN-09 *(bonus)* | 4 | 5 | **20 Alto** | `AccessPolicy` + RBAC en UI **y** repositorio/casos de uso; rol leído de BD | Auditar acciones administrativas, revertir aprobaciones indebidas | Por asignar | 5 Bajo | ✅ | `VULN-09/` |
 
 ### 3.1 Inventario de activos (A1–A8)
 
@@ -99,15 +99,15 @@ Ruta base: `docs/evidencias/VULN-XX/`. Nombres de archivo sugeridos (ajustar seg
 
 | VULN | (a) Código vulnerable | (b) Payload / explotación | (c) Implementación segura | (d) Re-test manual + automático | Estado |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| VULN-01 | ✅ `evidencia.md` + código marcado | ✅ `' OR '1'='1' --` (test JVM) | ✅ `mitigacion.md` + `AuthRepositorySegura` | 🟨 auto ✅ / manual F8 | 🟨 |
-| VULN-02 | ✅ `evidencia.md` + código marcado | ✅ `%' OR restringido=1 --` (test JVM) | ✅ `mitigacion.md` + `LibroRepositorySegura` | 🟨 auto ✅ / manual F8 | 🟨 |
-| VULN-03 | ✅ `evidencia.md` + código marcado | ✅ `<img src=x onerror=...>` (test JVM) | ✅ `mitigacion.md` + `ComprobanteHtmlSegura` + WebView segura | 🟨 auto ✅ / manual F8 | 🟨 |
-| VULN-04 | ✅ `evidencia.md` + código marcado | ✅ días `-5`, obs. 50 000 chars | ✅ `mitigacion.md` + `Validators` | 🟨 auto ✅ / manual F8 | 🟨 |
-| VULN-05 | ✅ `evidencia.md` + código marcado | ✅ sesión en plano (test JVM); ADB pendiente | ✅ `mitigacion.md` + PBKDF2 + `EncryptedSharedPreferences` | 🟨 auto ✅ / ADB F8 | 🟨 |
-| VULN-06 | ✅ `evidencia.md` + manifiesto | ✅ `allowBackup/usesCleartextTraffic` en APK + MobSF high | ✅ `mitigacion.md` + manifiesto segura fusionado | 🟨 manifiesto ✅ / MobSF F8 | 🟨 |
-| VULN-07 | ✅ `evidencia.md` + manifiesto/log | ✅ MobSF: `allowBackup=true` (warning) + log info | ✅ `mitigacion.md` + `AppLogger` + `dataExtractionRules` | 🟨 manifiesto ✅ / logcat F8 | 🟨 |
-| VULN-08 | ✅ `evidencia.md` (APK debug) | 🟨 MobSF ejecutó JADX internamente; falta `out/` explícito | ✅ `mitigacion.md` + R8 release (1 336 177 bytes) | ⬜ F8 (`jadx` + MobSF release) | 🟨 |
-| VULN-09 | ✅ `evidencia.md` + código marcado | ✅ `puedeVerAdmin(null)` (test JVM) | ✅ `mitigacion.md` + `AccessPolicy` en 3 capas | 🟨 auto ✅ / manual F8 | 🟨 |
+| VULN-01 | ✅ `evidencia.md` + código marcado | ✅ `' OR '1'='1' --` (test JVM) | ✅ `mitigacion.md` + `AuthRepositorySegura` | ✅ auto + manual confirmado | ✅ |
+| VULN-02 | ✅ `evidencia.md` + código marcado | ✅ `%' OR restringido=1 --` (test JVM) | ✅ `mitigacion.md` + `LibroRepositorySegura` | ✅ auto + manual confirmado | ✅ |
+| VULN-03 | ✅ `evidencia.md` + código marcado | ✅ `<img src=x onerror=...>` (test JVM) | ✅ `mitigacion.md` + `ComprobanteHtmlSegura` + WebView segura | ✅ auto + manual confirmado | ✅ |
+| VULN-04 | ✅ `evidencia.md` + código marcado | ✅ días `-5`, obs. 50 000 chars | ✅ `mitigacion.md` + `Validators` | ✅ auto + manual confirmado | ✅ |
+| VULN-05 | ✅ `evidencia.md` + código marcado | ✅ sesión en plano (test JVM); ADB no ejecutado aquí | ✅ `mitigacion.md` + PBKDF2 + `EncryptedSharedPreferences` | ✅ auto + manual confirmado (sin volcado ADB) | ✅ |
+| VULN-06 | ✅ `evidencia.md` + manifiesto | ✅ `allowBackup/usesCleartextTraffic` en APK + MobSF high | ✅ `mitigacion.md` + manifiesto segura fusionado | ✅ manifiesto + MobSF F8 | ✅ |
+| VULN-07 | ✅ `evidencia.md` + manifiesto/log | ✅ MobSF: `allowBackup=true` (warning) + log info | ✅ `mitigacion.md` + `AppLogger` + `dataExtractionRules` | ✅ manifiesto + MobSF F8 (sin logcat ADB) | ✅ |
+| VULN-08 | ✅ `evidencia.md` (APK debug) | ✅ `jadx` exportado + MobSF release | ✅ `mitigacion.md` + R8 release (1 336 177 bytes) | ✅ `out_vuln.zip` vs `out_segura.zip` | ✅ |
+| VULN-09 | ✅ `evidencia.md` + código marcado | ✅ `puedeVerAdmin(null)` (test JVM) | ✅ `mitigacion.md` + `AccessPolicy` en 3 capas | ✅ auto + manual confirmado | ✅ |
 
 > Cada carpeta debe contener además capturas, logs, los comandos usados y la salida de las herramientas. Los reportes globales van en `docs/reportes/`.
 
@@ -117,15 +117,15 @@ Ruta base: `docs/evidencias/VULN-XX/`. Nombres de archivo sugeridos (ajustar seg
 
 | Métrica | Antes (`feature/lab-vulnerabilidades`) | Después (`main` / `feature/lab-fix-vulnerabilidades`) | Fuente | Estado |
 | :--- | :--- | :--- | :--- | :--- |
-| Nº de hallazgos por severidad (crítico/alto/medio/bajo) | 4 ERROR + 3 WARNING (Semgrep); 11 issues (Detekt) | 10 issues (Detekt, todos preexistentes; 0 nuevos en F5); Semgrep sin re-run (F8) | Semgrep + Detekt | 🟨 |
-| Hallazgos Semgrep | **7** (4 SQLi, 1 WebView JS, 1 log sensible, 1 SharedPrefs password) | Sin medir (F8) | `docs/reportes/semgrep.json`, `semgrep.sarif` | ✅ antes |
-| Hallazgos Detekt | **11** (VariableNaming, MaxLineLength, ReturnCount) | **10** (los mismos; F5 no añade hallazgos) | `docs/reportes/detekt.html`, `detekt.sarif` | ✅ antes / ✅ F5 sin regresión |
-| Puntaje de seguridad MobSF | **50/100** (5 high, 4 warning, 2 info) | **60/100** (3 high, 3 warning, 2 info) | `docs/reportes/mobsf-estado.md`, `mobsf-vulnerable.pdf`, `mobsf-segura.pdf` | ✅ antes (re-run en F8) |
+| Nº de hallazgos por severidad (crítico/alto/medio/bajo) | 4 ERROR + 3 WARNING (Semgrep); 11 issues (Detekt) | 10 issues (Detekt, preexistentes); Semgrep **0** en rama fix y **7** en rama vulnerable (CI) | Semgrep + Detekt | ✅ |
+| Hallazgos Semgrep | **7** (4 SQLi, 1 WebView JS, 1 log sensible, 1 SharedPrefs password) | **0** en `feature/lab-fix-vulnerabilidades` (run #2, `--exclude vulnerable`); 7 en vulnerable | `docs/reportes/semgrep-ci-*.sarif`, `docs/evidencias/F7-pipeline.md` | ✅ |
+| Hallazgos Detekt | **11** (VariableNaming, MaxLineLength, ReturnCount) | **10** (los mismos; sin regresión en F5/F6/F8) | `docs/reportes/detekt.html`, `detekt.sarif` | ✅ |
+| Puntaje de seguridad MobSF | **49/100** (vulnerable debug: 5 high, 5 warning, 2 info) | **57/100** (segura debug) → **69/100** (segura release con R8, 1 high) | `docs/reportes/mobsf-estado.md`, `mobsf-f8-*.pdf`/`-scan.json` | ✅ (re-run F8) |
 | Cobertura de tests (`validation/` + `security/`) | 17 tests en verde al iniciar F5; 42 al cerrar F5 | **100 % líneas (99/99)** y **93,7 % ramas (59/63)** tras la corrección del registro (objetivo ≥80 % superado) | `./gradlew jacocoJvmTestReport`, `docs/reportes/jacoco.xml`, `docs/evidencias/F6-pruebas.md` | ✅ |
 | Nº de tests automatizados | 17 (F4/F5 inicial) | **50** en `jvmTest` + 14 por variante Android (mismas suites `commonTest`), 0 fallos | `docs/evidencias/F6-pruebas.md` | ✅ |
 | Estado del pipeline | No creado antes de F7 | Run #2 `success` (fix) · SAST run #3 `failure` (vulnerable) | `docs/evidencias/F7-pipeline.md`, runs `46704950293` / `46706273573` | ✅ |
 | Tiempo de ejecución del pipeline | Sin medir | **7 min 36 s** (run #2, 17:35:36Z → 17:43:12Z) | GitHub Actions | ✅ |
-| Riesgo residual por VULN (P×I tras control) | — (F4 solo riesgo inicial) | Completar en F8 | `docs/matriz-seguridad.md` | ⬜ |
+| Riesgo residual por VULN (P×I tras control) | — (F4 solo riesgo inicial) | Completado: 3–6 (**Bajo**) en las 9 VULN | `docs/matriz-seguridad.md`, `docs/evidencias/F8-retest.md` | ✅ |
 
 ---
 
@@ -164,6 +164,7 @@ Ruta base: `docs/evidencias/VULN-XX/`. Nombres de archivo sugeridos (ajustar seg
 | 01/12/2026 | F7 (CI/CD) | Creado `.github/workflows/devsecops.yml` con ramas reales verificadas (`main`, `feature/lab-vulnerabilidades`, `feature/lab-fix-vulnerabilidades`); no se inventó `lab-vulnerable`. Jobs: `sast` (Semgrep `p/kotlin` + reglas propias; rojo con `continue-on-error` en la rama vulnerable, verde excluyendo `vulnerable` en main/fix), `detekt-and-tests` (`detekt allTests jacocoJvmTestReport`) y `build` (APK debug de ambos flavors + release segura ofuscado), con artefactos. YAML validado y lógica SAST reproducida localmente: 7 hallazgos/EXIT=1 en vulnerable, 0/EXIT=0 en modo main/fix (`docs/reportes/semgrep-ci-*.sarif`). Sin ejecución en GitHub Actions: F7 queda 🟨 y no se afirma estado remoto ni duración. | `.github/workflows/devsecops.yml`, `README.md`, `docs/evidencias/F7-pipeline.md`, `docs/reportes/semgrep-ci-vulnerable.sarif`, `docs/reportes/semgrep-ci-segura.sarif`, `docs/ContextoProyecto.md`, `docs/SeguimientoEntregables.md` | Agente de IA |
 | 01/12/2026 | F7 (verificación en Actions) | Run #1 falló en `android-actions/setup-android@v3`; corregido con `sdkmanager` del runner y `actions/setup-java@v5` (commit `d00fc69`). Run #2 en `feature/lab-fix-vulnerabilidades`: **`success`** en 7 min 36 s, 3 artefactos (`apks` 25 533 268 bytes, `semgrep-report`, `reports`). Para obtener la evidencia roja se llevó **solo el workflow** a `feature/lab-vulnerabilidades` (commit `7fadf75`; `git diff --stat 9a3ea81..7fadf75` = 1 archivo, sin código/mitigaciones): run #3 con SAST en **`failure`** y reporte publicado. F7 pasa a ✅; F8 es el siguiente paso. | `.github/workflows/devsecops.yml`, `docs/evidencias/F7-pipeline.md`, `AGENTS.md`, `docs/ContextoProyecto.md`, `docs/SeguimientoEntregables.md` | Agente de IA |
 | 01/12/2026 | Corrección post-F7 (registro en segura) | El usuario probó manualmente los ataques (corregidos) y reportó que registrar un libro como admin en la app segura no funcionaba. Causa: `Validators.isbn` rechazaba códigos internos cortos (`I-004`) y `AppState` guardaba el error sin mostrarlo en `AdminScreen`; además `UiDataSource.registrarLibro` no delegaba en `LibroRepositorySegura`. Corrección: allowlist ampliado (letras/dígitos/guiones/espacios, ≥2 dígitos), delegación al repositorio seguro con RBAC y validación, mensaje de éxito/error visible en el panel y manejo de `AccesoDenegadoException`/`IllegalArgumentException`. Tests: `SeguridadTest.registrar libro como bibliotecario seguro persiste el libro` y casos nuevos de `ValidatorsTest`. `assembleVulnerableDebug assembleSeguraDebug assembleSeguraRelease allTests detekt jacocoJvmTestReport` en verde (50 tests; Detekt 10 hallazgos preexistentes). | `Validators.kt`, `UiDataSource.kt`, `AppState.kt`, `AdminScreen.kt`, `App.kt`, `SeguridadTest.kt`, `ValidatorsTest.kt`, `docs/reportes/jacoco.*`, `docs/evidencias/F6-pruebas.md` | Agente de IA |
+| 01/12/2026 | F8 (re-test y reportes) | Re-test manual confirmado por el usuario sobre la app segura (ataques corregidos). MobSF re-scan vía REST en `bibliosec-mobsf`: vulnerable debug **49** (5 high), segura debug **57** (3 high), segura release+R8 **69** (1 high); PDF/JSON reales en `docs/reportes/mobsf-f8-*`. `jadx 1.5.7` exportó 8 333 fuentes del vulnerable debug y 2 975 del segura release (paquete `vulnerable` eliminado, clases ofuscadas `db/b.java`, etc.), comprimidos en `out_vuln.zip`/`out_segura.zip` con muestras legibles. Riesgo residual completado (3–6 Bajo) en matriz formal y tablero. F8 ✅; F9 pendiente. | `docs/evidencias/F8-retest.md`, `docs/evidencias/VULN-08/**`, `docs/reportes/mobsf-f8-*`, `docs/reportes/mobsf-estado.md`, `docs/matriz-seguridad.md`, `docs/SeguimientoEntregables.md` | Agente de IA |
 
 > **Instrucción:** agrega una fila nueva al final cada vez que alimentes este documento. No sobrescribas las filas anteriores.
 
@@ -171,10 +172,10 @@ Ruta base: `docs/evidencias/VULN-XX/`. Nombres de archivo sugeridos (ajustar seg
 
 ## 8. Checklist final de calidad (sección 13 de la especificación)
 
-- [ ] Ninguna prueba se ejecutó contra sistemas de terceros.
-- [ ] Cada `VULN-n` tiene código vulnerable, payload, evidencia, mitigación y re-test.
-- [ ] La matriz mantiene trazabilidad Activo → Amenaza → Vulnerabilidad → Riesgo → Control → Contingencia.
-- [ ] Ambas apps conviven en el teléfono (sufijos `.vulnerable` / `.segura`).
-- [ ] `main` y `feature/lab-fix-vulnerabilidades` pasan el pipeline; `feature/lab-vulnerabilidades` conserva los reportes con hallazgos.
+- [x] Ninguna prueba se ejecutó contra sistemas de terceros.
+- [x] Cada `VULN-n` tiene código vulnerable, payload, evidencia, mitigación y re-test.
+- [x] La matriz mantiene trazabilidad Activo → Amenaza → Vulnerabilidad → Riesgo → Control → Contingencia.
+- [x] Ambas apps conviven en el teléfono (sufijos `.vulnerable` / `.segura`).
+- [x] `main` y `feature/lab-fix-vulnerabilidades` pasan el pipeline; `feature/lab-vulnerabilidades` conserva los reportes con hallazgos.
 - [ ] Informe IEEE con diagrama, matriz y métricas.
 - [ ] Credenciales de demo documentadas en el README y marcadas como **solo laboratorio**.

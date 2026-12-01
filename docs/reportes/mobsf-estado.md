@@ -55,9 +55,25 @@ curl -X POST http://localhost:8000/api/v1/download_pdf  -H "Authorization: bibli
 - "The App logs information. Sensitive information should never be logged." → `LoggerVulnerableAndroidKt.java` → evidencia de VULN-07
 - Uso de SQL Cipher en `AndroidSqliteDriver.java`
 
-El APK **segura** ya no reporta cleartext ni backup (sus high bajan de 5 a 3), pero **aún contiene el código vulnerable** porque F5 no se ha implementado; por eso la comparativa definitiva se repetirá en F8.
+El APK **segura** de F4 ya no reportaba cleartext ni backup (sus high bajaron de 5 a 3), pero aún contenía el código vulnerable porque F5 todavía no se había implementado. La comparativa definitiva se repitió en F8 (ver abajo).
 
-> MobSF ejecutó internamente **JADX** ("Decompiling APK to Java with JADX" en el log) y el JSON incluye el análisis de código decompiledo, aunque no se exportó un directorio `out/` con fuentes. VULN-08 sigue marcado 🟨 hasta exportar ese resultado de forma explícita.
+> MobSF ejecutó internamente **JADX** ("Decompiling APK to Java with JADX" en el log) y el JSON incluye el análisis de código decompilado. En F8 se exportó además `out/` de forma explícita con jadx 1.5.7 (ver `evidencias/VULN-08/`).
+
+---
+
+## F8 — re-scan definitivo (01/12/2026)
+
+Contenedor `bibliosec-mobsf` activo (`healthy`, puerto 8000), MobSF v4.6.9, misma API key. Se repitió upload → scan → report_json → download_pdf sobre tres APK reales:
+
+| APK | Hash MobSF | Puntaje | High | Warning | Info | Reporte |
+| :--- | :--- | ---: | ---: | ---: | ---: | :--- |
+| `vulnerable-debug` | `5e3ebb0b7453f13bd90e3073d0846d65` | **49** | 5 | 5 | 2 | [`mobsf-f8-vulnerable-scan.json`](mobsf-f8-vulnerable-scan.json), [PDF](mobsf-f8-vulnerable.pdf) |
+| `segura-debug` | `8dd30b39fa024d36386e5ad85b527da1` | **57** | 3 | 5 | 2 | [`mobsf-f8-segura_debug-scan.json`](mobsf-f8-segura_debug-scan.json), [PDF](mobsf-f8-segura_debug.pdf) |
+| `segura-release` (R8) | `e9cbe13df0587d0619c4ad5eb8d2b74b` | **69** | 1 | 5 | 1 | [`mobsf-f8-segura_release-scan.json`](mobsf-f8-segura_release-scan.json), [PDF](mobsf-f8-segura_release.pdf) |
+
+El campo de puntaje se leyó de `appsec.security_score` en la respuesta real de `/api/v1/scan`; los conteos se tomaron de los arreglos `appsec.high/warning/info`.
+
+Respecto a F4 (50 → 60), los nuevos builds incluyen dependencias y código de F5/F6: el vulnerable baja a 49 y el segura debug a 57 por avisos adicionales (p. ej. constantes cripto marcadas como *hardcoded secrets*). El release ofuscado sube a **69** y reduce los hallazgos *high* de 5 a 1. No se ocultan hallazgos: los PDF/JSON quedan como evidencia.
 
 ## Detener el servicio
 
