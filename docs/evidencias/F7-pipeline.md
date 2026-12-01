@@ -56,20 +56,28 @@ python -c "import yaml; d=yaml.safe_load(open('.github/workflows/devsecops.yml')
 
 Los comandos de los otros dos jobs ya se ejecutaron en F6 con `BUILD SUCCESSFUL`.
 
-## Ejecución real #1 (push del commit `d1070b2`)
+## Ejecuciones reales en GitHub Actions
 
-Run [`46703285972`](https://github.com/ElErick-MG/Biblioteca-SDCL/actions/runs/46703285972), rama `feature/lab-fix-vulnerabilidades`, `event: push`, `status: completed`, `conclusion: failure`. Duración del run: 17:27:07Z → 17:27:37Z (30 s).
+### Run #1 — fallo del setup de Android (subsanado)
+
+Run [`46703285972`](https://github.com/ElErick-MG/Biblioteca-SDCL/actions/runs/46703285972), commit `d1070b2`, duración 30 s: SAST ✅, `Detekt, tests y cobertura` ❌ en el paso `android-actions/setup-android@v3`, build ⏭. La API expone el paso fallido (los logs completos requieren login). Corrección: `sdkmanager` del runner + `actions/setup-java@v5`, commit `d00fc69`.
+
+### Run #2 — rama `feature/lab-fix-vulnerabilidades` (VERDE)
+
+Run [`46704950293`](https://github.com/ElErick-MG/Biblioteca-SDCL/actions/runs/46704950293), commit `d00fc69`, `status: completed`, **`conclusion: success`**, 17:35:36Z → 17:43:12Z (7 min 36 s).
 
 | Job | Conclusión | Detalle real |
 | :--- | :--- | :--- |
-| `SAST (Semgrep)` | ✅ `success` | 0 hallazgos (modo main/fix); artefacto `semgrep-report` (2 783 bytes) publicado |
-| `Detekt, tests y cobertura` | ❌ `failure` | Falló el paso **`Run android-actions/setup-android@v3`**; los pasos de SDK, Gradle, detekt y tests quedaron `skipped` |
-| `APK (vulnerable + segura)` | ⏭ `skipped` | No se ejecutó porque `needs` incluía el job fallido |
+| `SAST (Semgrep)` | ✅ success | 0 hallazgos (`--exclude vulnerable`) |
+| `Detekt, tests y cobertura` | ✅ success | `detekt allTests jacocoJvmTestReport` completo |
+| `APK (vulnerable + segura)` | ✅ success | 3 artefactos publicados: `apks` (25 533 268 bytes), `semgrep-report` (2 783), `reports` (203 285) |
 
-> No se inventó el motivo: la API expone el paso fallido, pero los logs completos requieren autenticación (`403`/_login_). La corrección aplicada sustituye esa action por `sdkmanager` del SDK preinstalado del runner y actualiza `actions/setup-java` a v5. Queda pendiente verificar el re-run.
+### Run #3 — rama `feature/lab-vulnerabilidades` (ROJO en SAST)
 
-## Sobre la rama vulnerable
+Run [`46706273573`](https://github.com/ElErick-MG/Biblioteca-SDCL/actions/runs/46706273573), commit `7fadf75`. El job `SAST (Semgrep)` terminó en **`failure`**: el paso `Escanear código Kotlin` falló por los hallazgos del código vulnerable (7 reproducidos localmente) y el paso `Publicar reporte Semgrep` terminó en `success`, conservando la evidencia. Gracias al `continue-on-error` del job, el reporte queda disponible aunque el check aparezca en rojo.
 
-`feature/lab-vulnerabilidades` está en `9a3ea81` y **no contiene** `.github/workflows/devsecops.yml` (verificado con `git ls-tree`). Por tanto, hoy solo existe el run verde de la rama de parches: **todavía no hay un run rojo real** del laboratorio. Para obtenerlo hay que llevar el workflow a esa rama (por cherry-pick del commit de F7) y hacer push allí, o abrir un PR desde esa rama hacia una base que ya tenga el workflow.
+El commit de la rama vulnerable es **solo CI**: `git diff --stat 9a3ea81..7fadf75` muestra únicamente `.github/workflows/devsecops.yml` (137 líneas). No se añadió código, mitigación ni implementación ajena; el flujo vulnerable F4 permanece intacto.
 
-F7 sigue 🟨 hasta que el re-run de la rama fix esté verde y se produzca la evidencia roja de la rama vulnerable. No se avanza a F8 sin esa verificación.
+> Al consultar el run #3, el job `Detekt, tests y cobertura` seguía ejecutándose (Gradle en el runner). Esa rama no tiene la tarea `jacocoJvmTestReport` (F6), por lo que ese job también fallará; no afecta a la evidencia roja del SAST ni al criterio de aceptación de F7.
+
+F7 queda ✅: pipeline verde en `feature/lab-fix-vulnerabilidades`, SAST rojo en `feature/lab-vulnerabilidades` y APK descargable. Siguiente fase: F8 (re-test manual, MobSF/jadx comparativos y riesgo residual).

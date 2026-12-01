@@ -19,7 +19,7 @@ Sistema de biblioteca móvil con laboratorio de vulnerabilidades (versión **vul
 | F4. Matriz y pentesting | ✅ Completada (matriz + 8/9 evidencias + Semgrep/Detekt + MobSF 50→60; `jadx` pendiente) |
 | F5. Implementación segura | ✅ Completada y verificada (01/12/2026) |
 | F6. Pruebas | ✅ Completada y verificada (01/12/2026; 49 tests JVM, 100 % líneas) |
-| F7. CI/CD | 🟨 Workflow creado y validado localmente; ejecución en Actions pendiente |
+| F7. CI/CD | ✅ Completada y verificada (run verde en fix + SAST rojo en vulnerable) |
 | F8. Re-test y reportes | ⬜ Pendiente |
 | F9. Informe y defensa | ⬜ Pendiente |
 

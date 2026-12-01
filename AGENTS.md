@@ -2,7 +2,7 @@
 
 > **Proyecto:** `BiblioSec` — Sistema de biblioteca móvil con laboratorio de vulnerabilidades (versión *vulnerable* vs. versión *segura*).
 > **Audiencia:** cualquier agente de IA (Google Antigravity / VS Code / CLI) que trabaje en este repositorio.
-> **Estado verificado:** 01/12/2026 — **F0…F6 completadas** (49 tests JVM, cobertura 100 % líneas / 96,4 % ramas) y **F7 en curso**: workflow creado con las ramas reales (`main`, `feature/lab-vulnerabilidades`, `feature/lab-fix-vulnerabilidades`), YAML validado y SAST reproducido localmente (7 hallazgos vulnerable / 0 en main+fix). Falta ejecutarlo en Actions; después F8 (re-test manual, `jadx`, MobSF comparativo) y F9.
+> **Estado verificado:** 01/12/2026 — **F0…F7 completadas**: 49 tests JVM, cobertura 100 % líneas / 96,4 % ramas y CI/CD verificado en Actions. Run #2 verde en `feature/lab-fix-vulnerabilidades` (3 artefactos, APK incluido) y SAST rojo en `feature/lab-vulnerabilidades` (run #3). Siguiente: F8 (re-test manual, `jadx`, MobSF comparativo) y F9.
 
 ---
 
@@ -62,7 +62,7 @@
 | Manifiesto | Segura: `allowBackup="false"`, `usesCleartextTraffic="false"`, `networkSecurityConfig`, `dataExtractionRules`. Componentes `exported="false"` salvo `MainActivity` (LAUNCHER) |
 | Contraseñas | Vulnerable: texto plano. Segura: PBKDF2WithHmacSHA256, ≥120 000 iteraciones, salt 16 bytes, formato `iter:saltB64:hashB64` |
 | Dependencia F5 | `androidx.security:security-crypto:1.1.0-alpha06` (declarada en `libs.versions.toml`) para `EncryptedSharedPreferences`; sus anotaciones de compilación se ignoran en `proguard-rules.pro` |
-| CI/CD | Ramas reales: `main`, `feature/lab-vulnerabilidades` (laboratorio, rojo permitido) y `feature/lab-fix-vulnerabilidades` (parches). **No existe `lab-vulnerable`**. Workflow en `.github/workflows/devsecops.yml`: SAST con `--exclude vulnerable` en ramas de parche/main |
+| CI/CD | Ramas reales: `main`, `feature/lab-vulnerabilidades` (laboratorio, rojo permitido) y `feature/lab-fix-vulnerabilidades` (parches). **No existe `lab-vulnerable`**. Workflow en `.github/workflows/devsecops.yml` (también en la rama vulnerable, commit `7fadf75`, **solo CI**): SAST con `--exclude vulnerable` en ramas de parche/main |
 | Sesión | Guardar solo `userId`, `rol` y expiración; cifrada con `EncryptedSharedPreferences` (Keystore) en la versión segura |
 
 ---
@@ -78,8 +78,8 @@
 | **F4. Matriz y pentesting** | Ejecutar ataques, evidencias, matriz, MobSF/Semgrep/Detekt sobre `feature/lab-vulnerabilidades` | Matriz exportada + 8/9 evidencias + Semgrep/Detekt + MobSF 50→60 (VULN-08 pendiente de `out/`) | ✅ COMPLETADA (25/11/2026) |
 | **F5. Implementación segura** | Repositorios seguros, validadores, sanitizador, hashing, `EncryptedSharedPreferences`, `AccessPolicy`, manifiesto seguro, R8, `AppLogger` | Los mismos payloads fallan en la app segura | ✅ COMPLETADA (01/12/2026): 13 tests de re-test automático + R8 release + manifiesto fusionado; re-test manual en F8 |
 | **F6. Pruebas** | `commonTest` completo (sección 9) | `./gradlew allTests` en verde; cobertura ≥80 % en `validation/` y `security/` | ✅ COMPLETADA (01/12/2026): 49 tests JVM + 14 Android/variante; 100 % líneas y 96,4 % ramas |
-| **F7. CI/CD** | `devsecops.yml`, Detekt, reglas Semgrep, ramas y PRs por VULN | Pipeline rojo en `feature/lab-vulnerabilidades`, verde en `main`/`feature/lab-fix-vulnerabilidades`; APK descargable | 🟨 EN PROGRESO (workflow creado y validado localmente; sin ejecución en Actions) |
-| **F8. Re-test y reportes** | Repetir ataques sobre APK segura, MobSF y `jadx` comparativos, métricas | Evidencias "después" y tabla de métricas llena | ⬜ PENDIENTE |
+| **F7. CI/CD** | `devsecops.yml`, Detekt, reglas Semgrep, ramas y PRs por VULN | Pipeline rojo en `feature/lab-vulnerabilidades`, verde en `main`/`feature/lab-fix-vulnerabilidades`; APK descargable | ✅ COMPLETADA (01/12/2026): run #2 `success` con APK; run #3 SAST `failure` con reporte publicado |
+| **F8. Re-test y reportes** | Repetir ataques sobre APK segura, MobSF y `jadx` comparativos, métricas | Evidencias "después" y tabla de métricas llena | ⬜ PENDIENTE — **siguiente paso** |
 | **F9. Informe y defensa** | Informe IEEE, diagrama final, presentación, ensayo con `scrcpy` | Informe en PDF; demo ensayada en <12 min | ⬜ PENDIENTE |
 
 > El primer avance (13/11/2026) ya transcurrió: si no se entregó, prioriza F1–F4 como base de la entrega final (21–22 enero de 2027).
