@@ -1,0 +1,13 @@
+GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
+composeApp,ec.edu.bibliosec.security,SessionStoreJvmActualKt.crearSesionSegura.new SessionStore() {...},0,11,0,0,0,4,0,4,0,4
+composeApp,ec.edu.bibliosec.security,AppLogger,0,8,0,0,0,2,0,2,0,2
+composeApp,ec.edu.bibliosec.security,AppLoggerJvmActualKt,0,2,0,0,0,2,0,2,0,2
+composeApp,ec.edu.bibliosec.security,PasswordHasher,3,112,1,3,0,14,1,6,0,5
+composeApp,ec.edu.bibliosec.security,AccessPolicy,0,47,0,5,0,12,0,6,0,3
+composeApp,ec.edu.bibliosec.security,SessionStoreJvmActualKt,0,7,0,0,0,3,0,2,0,2
+composeApp,ec.edu.bibliosec.security,DatosSesion,0,39,0,2,0,5,0,7,0,6
+composeApp,ec.edu.bibliosec.security,HtmlSanitizer,0,47,0,8,0,11,0,7,0,1
+composeApp,ec.edu.bibliosec.security,AccesoDenegadoException,0,11,0,0,0,2,0,2,0,2
+composeApp,ec.edu.bibliosec.security,Accion,0,55,0,0,0,8,0,1,0,1
+composeApp,ec.edu.bibliosec.validation,Validators,0,233,1,35,0,32,1,28,0,11
+composeApp,ec.edu.bibliosec.validation,ValidationResult.Error,0,9,0,0,0,1,0,2,0,2

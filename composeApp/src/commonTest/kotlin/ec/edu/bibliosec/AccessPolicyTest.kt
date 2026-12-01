@@ -4,11 +4,11 @@ import ec.edu.bibliosec.domain.Rol
 import ec.edu.bibliosec.security.Accion
 import ec.edu.bibliosec.security.AccesoDenegadoException
 import ec.edu.bibliosec.security.AccessPolicy
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertThrows
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** Matriz Rol × Acción de la política RBAC (VULN-09). */
 class AccessPolicyTest {
@@ -34,10 +34,11 @@ class AccessPolicyTest {
     }
 
     @Test
-    fun `require lanza AccesoDenegadoException`() {
-        assertThrows(AccesoDenegadoException::class.java) {
+    fun `require lanza AccesoDenegadoException solo cuando corresponde`() {
+        val excepcion = assertFailsWith<AccesoDenegadoException> {
             AccessPolicy.require(Rol.LECTOR, Accion.VER_ADMIN)
         }
+        assertEquals(Accion.VER_ADMIN, excepcion.accion)
         AccessPolicy.require(Rol.BIBLIOTECARIO, Accion.VER_ADMIN)
     }
 }

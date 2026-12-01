@@ -2,9 +2,9 @@ package ec.edu.bibliosec
 
 import ec.edu.bibliosec.validation.ValidationResult
 import ec.edu.bibliosec.validation.Validators
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** Tabla de casos válidos e inválidos de la sección 9 de la especificación. */
 class ValidatorsTest {
@@ -38,6 +38,12 @@ class ValidatorsTest {
     }
 
     @Test
+    fun `comentario usa las mismas reglas que observacion`() {
+        assertTrue(ok(Validators.comentario("Reseña válida")))
+        assertTrue(error(Validators.comentario("x".repeat(201))))
+    }
+
+    @Test
     fun `busqueda limita longitud pero permite texto con comillas`() {
         assertTrue(ok(Validators.busqueda("%' OR restringido=1 --")))
         assertTrue(error(Validators.busqueda("x".repeat(61))))
@@ -50,7 +56,15 @@ class ValidatorsTest {
         assertTrue(error(Validators.username("biblio1'--")))
         assertTrue(ok(Validators.isbn("978-84-01-0001-1")))
         assertTrue(error(Validators.isbn("' OR 1=1 --")))
-        assertFalse(ok(Validators.copias(0L)))
+    }
+
+    @Test
+    fun `texto y copias validan obligatoriedad y rango`() {
+        assertTrue(ok(Validators.texto("Clean Code", "Título")))
+        assertTrue(error(Validators.texto("  ", "Título")))
+        assertTrue(error(Validators.texto("x".repeat(121), "Título")))
         assertTrue(ok(Validators.copias(3L)))
+        assertFalse(ok(Validators.copias(0L)))
+        assertFalse(ok(Validators.copias(10_001L)))
     }
 }

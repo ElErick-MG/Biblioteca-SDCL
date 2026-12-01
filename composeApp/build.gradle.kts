@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.sqldelight)
     alias(libs.plugins.detekt)
+    id("jacoco")   // cobertura real de validation/ y security/ (F6)
 }
 
 detekt {
@@ -15,6 +16,7 @@ detekt {
         "src/commonMain/kotlin",
         "src/androidMain/kotlin",
         "src/jvmMain/kotlin",
+        "src/commonTest/kotlin",
         "src/jvmTest/kotlin",
     )
 }
@@ -46,6 +48,11 @@ kotlin {
 
         jvmMain.dependencies {
             implementation(libs.sqldelight.sqlite.driver)
+        }
+
+        commonTest.dependencies {
+            // kotlin.test es multiplataforma: las suites puras se ejecutan en JVM y Android.
+            implementation(kotlin("test"))
         }
 
         jvmTest.dependencies {
@@ -115,4 +122,27 @@ sqldelight {
             packageName.set("ec.edu.bibliosec.db")
         }
     }
+}
+
+/**
+ * F6: cobertura de las carpetas de seguridad y validación. El reporte se acota
+ * a esos paquetes para medir exactamente el objetivo ≥80 % de la rúbrica.
+ */
+tasks.register<org.gradle.testing.jacoco.tasks.JacocoReport>("jacocoJvmTestReport") {
+    dependsOn(tasks.named("jvmTest"))
+    reports {
+        xml.required.set(true)
+        html.required.set(true)
+        csv.required.set(true)
+    }
+    sourceDirectories.setFrom(files(
+        "src/commonMain/kotlin/ec/edu/bibliosec/validation",
+        "src/commonMain/kotlin/ec/edu/bibliosec/security",
+        "src/jvmMain/kotlin/ec/edu/bibliosec/security",
+    ))
+    classDirectories.setFrom(fileTree("build/classes/kotlin/jvm/main") {
+        include("ec/edu/bibliosec/validation/**", "ec/edu/bibliosec/security/**")
+    })
+    // Solo el archivo JVM: los .exec de Android son output de otras tareas.
+    executionData.setFrom(files("build/jacoco/jvmTest.exec"))
 }

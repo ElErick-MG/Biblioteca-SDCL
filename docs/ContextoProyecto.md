@@ -1,7 +1,7 @@
 # Contexto del Proyecto — BiblioSec
 
 > **Propósito de este archivo:** responder *qué proyecto es este y dónde estamos parados* para que un agente de IA pueda retomar el trabajo sin reconstruir el contexto desde cero.
-> **Estado verificado:** 01/12/2026 (F0…F5 completadas; F6 pendiente).
+> **Estado verificado:** 01/12/2026 (F0…F6 completadas; F7 pendiente).
 > **Reglas de trabajo:** ver [`../AGENTS.md`](../AGENTS.md).
 
 ---
@@ -62,9 +62,11 @@ Biblioteca-SDCL/
 
 **F5 verificada (01/12/2026):** repositorios `data.segura` inyectados por `ServiceLocator` solo cuando `secureMode=true`; `Validators` (rangos/allowlists), `HtmlSanitizer` + `ComprobanteHtmlSegura` + WebView sin JS, PBKDF2 con hash en BD, `SessionStore` con `EncryptedSharedPreferences` (solo userId/rol/expiración), `AccessPolicy` en navegación + casos de uso + repositorio, `AppLogger` no-op en release, overlay `src/segura/AndroidManifest.xml` con cleartext/backup desactivados y R8 activo en release. `./gradlew assembleVulnerableDebug assembleSeguraDebug assembleSeguraRelease allTests detekt` → **BUILD SUCCESSFUL, 42 tests, 0 fallos**. Evidencia consolidada en `docs/evidencias/F5-controles.md` y `mitigacion.md` por VULN.
 
-**No existe todavía:** suite completa `commonTest` con cobertura ≥80 % (F6), workflow de GitHub Actions (F7), comparativa MobSF/jadx after y riesgo residual (F8), informe IEEE y defensa (F9).
+**F6 verificada (01/12/2026):** suites puras migradas a `commonTest` con `kotlin.test` (`ValidatorsTest`, `HtmlSanitizerTest`, `AccessPolicyTest`); `PasswordHasherTest` y `SeguridadTest` (inyección SQL con JDBC) permanecen en `jvmTest` por depender del `actual` de plataforma. Tarea `jacocoJvmTestReport` acotada a `validation/` y `security/`: **100 % de líneas (95/95)** y **96,4 % de ramas (53/55)**, superando el objetivo ≥80 %. `jvmTest`: 49 tests; unit tests Android: 14 por variante; 0 fallos. Reportes en `docs/reportes/jacoco.*` y evidencia en `docs/evidencias/F6-pruebas.md`.
 
-**Conclusión:** el proyecto está en **F5 completada**; el siguiente paso es **F6 (pruebas)**.
+**No existe todavía:** workflow de GitHub Actions (F7), comparativa MobSF/jadx after y riesgo residual (F8), informe IEEE y defensa (F9).
+
+**Conclusión:** el proyecto está en **F6 completada**; el siguiente paso es **F7 (CI/CD)**.
 
 > Distinción importante: `.docs/` (ignorado, especificación de entrada) ≠ `docs/` (versionado, entregables del proyecto).
 
@@ -97,8 +99,8 @@ Biblioteca-SDCL/
 | F3 | Implementación vulnerable (`// VULN-n`) | ✅ COMPLETADA y verificada (24/11/2026) |
 | F4 | Matriz de seguridad y pentesting inicial | ✅ COMPLETADA y verificada (24/11/2026) |
 | F5 | Implementación segura y controles | ✅ COMPLETADA y verificada (01/12/2026) — 42 tests, R8 release y manifiesto seguro verificados |
-| F6 | Pruebas automatizadas | ⬜ PENDIENTE — **siguiente paso** (F5 ya dejó 4 suites nuevas; falta cobertura ≥80 %) |
-| F7 | CI/CD (GitHub Actions) | ⬜ PENDIENTE |
+| F6 | Pruebas automatizadas | ✅ COMPLETADA y verificada (01/12/2026) — 49 tests JVM + 14 Android/variante, cobertura 100 % líneas / 96,4 % ramas |
+| F7 | CI/CD (GitHub Actions) | ⬜ PENDIENTE — **siguiente paso** |
 | F8 | Re-test, reportes y métricas | ⬜ PENDIENTE |
 | F9 | Informe IEEE, presentación y defensa | ⬜ PENDIENTE |
 
@@ -184,10 +186,10 @@ Las 7 vulnerabilidades exigidas por la guía se cubren con VULN-01 a VULN-08 (SQ
 
 ## 9. Próximo paso concreto para un agente
 
-F5 está cerrada. Si el usuario pide avanzar, empezar por **F6. Pruebas**:
+F6 está cerrada. Si el usuario pide avanzar, empezar por **F7. CI/CD**:
 
-1. Completar los casos de la sección 9 de `.docs/sistemaBiblioteca.md` (ya existen `ValidatorsTest`, `HtmlSanitizerTest`, `AccessPolicyTest`, `SeguridadTest`, `PasswordHasherTest` con 42 tests totales).
-2. Medir cobertura real de `validation/` y `security/` (objetivo ≥80 %) y guardar el reporte en `docs/reportes/`.
-3. Verificar `./gradlew allTests` en verde y actualizar la tabla de métricas de `docs/SeguimientoEntregables.md` §5.
+1. Crear `.github/workflows/devsecops.yml` con los jobs `sast` (Semgrep + reglas propias), `detekt-and-tests` (`./gradlew detekt allTests jacocoJvmTestReport`) y `build` (APKs de ambos flavors, con el release segura ofuscado).
+2. Publicar como artefactos `semgrep.sarif`, `detekt.html`, `jacoco.xml` y los APK.
+3. Configurar `continue-on-error` en el job SAST para la rama `lab-vulnerable` y verde en `main`.
 
-Pendiente para F8: re-test manual en dispositivo (sin `adb devices` conectado al cerrar F5), MobSF sobre el APK release y exportación explícita de `jadx`.
+Pendiente para F8: re-test manual en dispositivo (sin `adb devices` conectado al cerrar F6), MobSF sobre el APK release y exportación explícita de `jadx`.

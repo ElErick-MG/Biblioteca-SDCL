@@ -2,7 +2,7 @@
 
 > **Proyecto:** `BiblioSec` — Sistema de biblioteca móvil con laboratorio de vulnerabilidades (versión *vulnerable* vs. versión *segura*).
 > **Audiencia:** cualquier agente de IA (Google Antigravity / VS Code / CLI) que trabaje en este repositorio.
-> **Estado verificado:** 01/12/2026 — **F0…F5 completadas**: 42 tests en verde, matriz exportada, Semgrep (7), Detekt (10, todos preexistentes) y MobSF ejecutado (vulnerable 50 → segura 60). F5 añadió repositorios `data.segura`, validadores, `AccessPolicy`, sesión cifrada, `AppLogger` y R8 verificado en release. Faltan `out/` de `jadx` (VULN-08), re-test manual y F6…F9.
+> **Estado verificado:** 01/12/2026 — **F0…F6 completadas**: 49 tests JVM + 14 por variante Android, 0 fallos; cobertura 100 % líneas / 96,4 % ramas en `validation/` y `security/`. Matriz exportada, Semgrep (7), Detekt (10, todos preexistentes), MobSF ejecutado (vulnerable 50 → segura 60), R8 verificado en release. Faltan `out/` de `jadx` (VULN-08), re-test manual y F7…F9.
 
 ---
 
@@ -48,7 +48,7 @@
 | WebView | `expect @Composable ComprobanteWebView` en `commonMain`; actual Android decide por `BuildConfig.SECURE_MODE` entre `ui.vulnerable.configurarWebViewVulnerable` (JS on) y `ui.segura.configurarWebViewSegura` (JS off); actual JVM muestra el HTML como texto |
 | Código vulnerable | Todo en paquetes `...data.vulnerable` / `...ui.vulnerable` y marcado con `// VULN-n`; `ServiceLocator.inicializar(context, db)` inyecta esos repositorios solo en el flavor vulnerable |
 | Manifiesto vulnerable | Overlay en `src/vulnerable/AndroidManifest.xml` (NO `src/androidVulnerable/`): `allowBackup=true`, `usesCleartextTraffic=true`, INTERNET y `network_security_config` con cleartext |
-| Auditoría | Semgrep con `p/kotlin` + `.semgrep/biblio-rules.yml` (con `PYTHONUTF8=1` en Windows); Detekt con source sets KMP declarados manualmente; MobSF vía Docker (`bibliosec-mobsf`, API key `bibliosec_mobsf_f4_2026`, endpoints `/api/v1/upload`, `/scan`, `/report_json`, `/download_pdf`). Reportes en `docs/reportes/`; evidencias en `docs/evidencias/VULN-0X/` |
+| Auditoría | Semgrep con `p/kotlin` + `.semgrep/biblio-rules.yml` (con `PYTHONUTF8=1` en Windows); Detekt con source sets KMP declarados manualmente (incluye `commonTest`); cobertura con `./gradlew jacocoJvmTestReport` acotado a `validation/` y `security/`; MobSF vía Docker (`bibliosec-mobsf`, API key `bibliosec_mobsf_f4_2026`, endpoints `/api/v1/upload`, `/scan`, `/report_json`, `/download_pdf`). Reportes en `docs/reportes/`; evidencias en `docs/evidencias/VULN-0X/` |
 | Módulo Gradle | `composeApp/` (único módulo de aplicación) |
 | Dominio | `Usuario`, `Libro`, `Prestamo`, `Resena`, `Rol`, `EstadoPrestamo` (modelos en `domain/`) |
 | Repositorios | Interfaces en `data/repo/`; implementaciones en `data/vulnerable/` y `data/segura/` |
@@ -76,8 +76,8 @@
 | **F3. Implementación vulnerable** | Repositorios, sesión insegura, logs, manifiesto inseguro, WebView sin sanitizar, sin validación. Marcar `// VULN-n` | Payloads VULN-01/02/03/04/05/09 verificados por tests; VULN-06/07 verificados en manifiesto. Evidencia gráfica en F4 | ✅ COMPLETADA (24/11/2026) |
 | **F4. Matriz y pentesting** | Ejecutar ataques, evidencias, matriz, MobSF/Semgrep/Detekt sobre `lab-vulnerable` | Matriz exportada + 8/9 evidencias + Semgrep/Detekt + MobSF 50→60 (VULN-08 pendiente de `out/`) | ✅ COMPLETADA (25/11/2026) |
 | **F5. Implementación segura** | Repositorios seguros, validadores, sanitizador, hashing, `EncryptedSharedPreferences`, `AccessPolicy`, manifiesto seguro, R8, `AppLogger` | Los mismos payloads fallan en la app segura | ✅ COMPLETADA (01/12/2026): 13 tests de re-test automático + R8 release + manifiesto fusionado; re-test manual en F8 |
-| **F6. Pruebas** | `commonTest` completo (sección 9) | `./gradlew allTests` en verde; cobertura ≥80 % en `validation/` y `security/` | ⬜ PENDIENTE — **siguiente paso** (F5 dejó 4 suites nuevas y 42 tests; falta medir cobertura) |
-| **F7. CI/CD** | `devsecops.yml`, Detekt, reglas Semgrep, ramas y PRs por VULN | Pipeline rojo en `lab-vulnerable`, verde en `main`; APK descargable | ⬜ PENDIENTE |
+| **F6. Pruebas** | `commonTest` completo (sección 9) | `./gradlew allTests` en verde; cobertura ≥80 % en `validation/` y `security/` | ✅ COMPLETADA (01/12/2026): 49 tests JVM + 14 Android/variante; 100 % líneas y 96,4 % ramas |
+| **F7. CI/CD** | `devsecops.yml`, Detekt, reglas Semgrep, ramas y PRs por VULN | Pipeline rojo en `lab-vulnerable`, verde en `main`; APK descargable | ⬜ PENDIENTE — **siguiente paso** |
 | **F8. Re-test y reportes** | Repetir ataques sobre APK segura, MobSF y `jadx` comparativos, métricas | Evidencias "después" y tabla de métricas llena | ⬜ PENDIENTE |
 | **F9. Informe y defensa** | Informe IEEE, diagrama final, presentación, ensayo con `scrcpy` | Informe en PDF; demo ensayada en <12 min | ⬜ PENDIENTE |
 

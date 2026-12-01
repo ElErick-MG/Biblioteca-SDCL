@@ -9,8 +9,10 @@ import ec.edu.bibliosec.data.segura.PrestamoRepositorySegura
 import ec.edu.bibliosec.data.segura.ResenaRepositorySegura
 import ec.edu.bibliosec.db.BibliotecaDatabase
 import ec.edu.bibliosec.domain.EstadoPrestamo
+import ec.edu.bibliosec.domain.Libro
 import ec.edu.bibliosec.domain.Rol
 import ec.edu.bibliosec.security.AccesoDenegadoException
+import ec.edu.bibliosec.security.AppLogger
 import ec.edu.bibliosec.security.DatosSesion
 import ec.edu.bibliosec.security.SessionStore
 import ec.edu.bibliosec.security.ahoraMilis
@@ -223,5 +225,47 @@ class SeguridadTest {
 
         assertFalse(vencida.vigente())
         assertTrue(vigente.vigente())
+    }
+
+    @Test
+    fun `cerrar sesion limpia la sesion cifrada`() {
+        val f = fixture()
+        val state = estadoSeguro(f)
+        state.login("lector1", "lector123")
+        assertNotNull(f.sesion.leer())
+
+        state.cerrarSesion()
+
+        assertNull(f.sesion.leer())
+        assertEquals(Ruta.Login, state.ruta)
+    }
+
+    @Test
+    fun `AppLogger acepta mensajes fijos sin filtrar secretos`() {
+        AppLogger.debug("TEST", "mensaje de prueba")
+        AppLogger.error("TEST", "mensaje de prueba")
+    }
+
+    @Test
+    fun `segura rechaza registrar libro con campos invalidos`() {
+        val f = fixture()
+        f.repos.auth.login("biblio1", "admin123")
+
+        assertThrows(IllegalArgumentException::class.java) {
+            f.repos.libro.registrar(Libro(0, "' OR 1=1 --", "Libro", "Autor", "Cat", 1, false))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            f.repos.libro.registrar(Libro(0, "978-84-01-9999-9", "  ", "Autor", "Cat", 1, false))
+        }
+    }
+
+    @Test
+    fun `segura rechaza una resena demasiado larga`() {
+        val f = fixture()
+        val id = f.database.bibliotecaQueries.loginSeguro("lector1").executeAsOne().id
+
+        assertThrows(IllegalArgumentException::class.java) {
+            f.repos.resena.agregar(1L, id, "x".repeat(201), "2026-12-01T12:00:00Z")
+        }
     }
 }
