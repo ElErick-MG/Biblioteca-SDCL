@@ -29,3 +29,6 @@ __pycache__/
 
 # Reportes generados (las evidencias sí se versionan)
 *.sarif.bin
+
+# Laboratorio local sin Docker (server/run-local.ps1)
+server/.local/
