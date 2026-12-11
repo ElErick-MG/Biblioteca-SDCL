@@ -28,6 +28,8 @@ private class SesionEncriptadaAndroid(context: Context) : SessionStore {
             .putLong("userId", datos.userId)
             .putString("rol", datos.rol)
             .putLong("expiraEn", datos.expiraEn)
+            // Parte 4: el JWT de la API, cifrado con AES-256-GCM como el resto.
+            .putString("token", datos.token)
             .apply()
     }
 
@@ -37,6 +39,7 @@ private class SesionEncriptadaAndroid(context: Context) : SessionStore {
             userId = userId,
             rol = prefs.getString("rol", "").orEmpty(),
             expiraEn = prefs.getLong("expiraEn", 0L),
+            token = prefs.getString("token", "").orEmpty(),
         )
     }
 

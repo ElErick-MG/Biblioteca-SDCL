@@ -16,6 +16,8 @@ private class SesionSharedPrefsVulnerable(context: Context) : SesionVulnerable {
             .putString("rol", datos.rol)
             .putString("username", datos.username)
             .putString("password", datos.password)
+            // VULN-05: el JWT de la API, legible con `run-as ... cat shared_prefs/session.xml`.
+            .putString("token", datos.token)
             .apply()
     }
 
@@ -26,6 +28,7 @@ private class SesionSharedPrefsVulnerable(context: Context) : SesionVulnerable {
             rol = prefs.getString("rol", "").orEmpty(),
             username = prefs.getString("username", "").orEmpty(),
             password = prefs.getString("password", "").orEmpty(),
+            token = prefs.getString("token", "").orEmpty(),
         )
     }
 

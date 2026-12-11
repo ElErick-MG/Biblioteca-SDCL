@@ -1,13 +1,15 @@
 package ec.edu.bibliosec
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import ec.edu.bibliosec.db.BibliotecaDatabase
-import ec.edu.bibliosec.di.ServiceLocator
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
 import ec.edu.bibliosec.security.Accion
 import ec.edu.bibliosec.security.AccessPolicy
 import ec.edu.bibliosec.ui.AccesoDenegadoScreen
@@ -26,24 +28,30 @@ import ec.edu.bibliosec.ui.vulnerable.AccesoVulnerable
 import ec.edu.bibliosec.ui.vulnerable.ComprobanteHtmlVulnerable
 
 /**
- * Punto de entrada compartido de la UI (F2).
+ * Punto de entrada compartido de la UI (F2; parte 4: datos desde la API).
  *
  * La navegación es funcional por rol: un LECTOR no puede abrir `Admin`.
- * En F5 la barrera se reforzará con `AccessPolicy` también en casos de uso
- * y repositorios (VULN-09).
+ * En F5 la barrera se reforzó con `AccessPolicy` también en casos de uso
+ * y repositorios (VULN-09); desde la parte 4 la API aplica el mismo control.
  */
 @Composable
-fun App(database: BibliotecaDatabase, resumen: String, esSeguro: Boolean) {
-    val source = remember(database) {
-        UiDataSource(database, ServiceLocator.repositoriosActuales())
-    }
-    val state = remember(source) { AppState(source, esSeguro).also { it.iniciar() } }
+fun App(source: UiDataSource, resumen: String, esSeguro: Boolean) {
+    val scope = rememberCoroutineScope()
+    val state = remember(source) { AppState(source, esSeguro, scope) }
 
     Surface {
         Column {
+            if (state.cargando) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            }
             if (state.ruta != Ruta.Login) {
                 Text(if (esSeguro) "Variante: SEGURA" else "Variante: VULNERABLE")
                 Text(resumen, style = MaterialTheme.typography.bodySmall)
+            }
+            // Las pantallas de Login, Préstamo y Admin ya muestran el mensaje; el resto no
+            // lo tenía, y ahora los errores de red o de la API también deben verse.
+            if (state.mensaje.isNotBlank() && state.ruta.sinMensajePropio()) {
+                Text(state.mensaje, color = MaterialTheme.colorScheme.error)
             }
 
             when (val ruta = state.ruta) {
@@ -65,7 +73,7 @@ fun App(database: BibliotecaDatabase, resumen: String, esSeguro: Boolean) {
                 )
 
                 is Ruta.Prestamo -> PrestamoScreen(
-                    libro = source.libro(ruta.libroId),
+                    libro = state.libroActual,
                     dias = state.dias,
                     codigo = state.codigo,
                     observacion = state.observacion,
@@ -79,8 +87,8 @@ fun App(database: BibliotecaDatabase, resumen: String, esSeguro: Boolean) {
                 )
 
                 is Ruta.Comprobante -> {
-                    val prestamo = source.prestamo(ruta.prestamoId)
-                    val titulo = prestamo?.let { source.libro(it.libroId)?.titulo } ?: "—"
+                    val prestamo = state.comprobante
+                    val titulo = prestamo?.let { state.titulos[it.libroId] ?: state.libroActual?.titulo } ?: "—"
                     val lector = state.usuario?.nombreCompleto ?: "—"
                     val observacion = prestamo?.observacion.orEmpty()
                     val estado = prestamo?.estado?.name ?: "—"
@@ -103,7 +111,7 @@ fun App(database: BibliotecaDatabase, resumen: String, esSeguro: Boolean) {
                 }
 
                 is Ruta.Resenas -> ResenasScreen(
-                    libro = source.libro(ruta.libroId),
+                    libro = state.libroActual,
                     resenas = state.resenas,
                     comentario = state.comentario,
                     onComentario = { state.cambiarComentario(it) },
@@ -149,3 +157,6 @@ fun App(database: BibliotecaDatabase, resumen: String, esSeguro: Boolean) {
         }
     }
 }
+
+private fun Ruta.sinMensajePropio(): Boolean =
+    this is Ruta.Catalogo || this is Ruta.Resenas || this is Ruta.MisPrestamos || this is Ruta.Comprobante

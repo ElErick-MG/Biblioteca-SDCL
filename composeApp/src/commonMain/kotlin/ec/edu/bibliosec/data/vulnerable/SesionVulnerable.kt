@@ -6,6 +6,8 @@ data class DatosSesionVulnerable(
     val rol: String,
     val username: String,
     val password: String,
+    // VULN-05: el token de la API, que no expira, también queda en texto plano.
+    val token: String = "",
 )
 
 interface SesionVulnerable {

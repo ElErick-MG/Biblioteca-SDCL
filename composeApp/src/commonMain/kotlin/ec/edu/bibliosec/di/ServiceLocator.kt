@@ -14,6 +14,13 @@ import ec.edu.bibliosec.data.vulnerable.ResenaRepositoryVulnerable
 import ec.edu.bibliosec.data.vulnerable.crearSesionVulnerable
 import ec.edu.bibliosec.db.BibliotecaDatabase
 import ec.edu.bibliosec.security.crearSesionSegura
+import ec.edu.bibliosec.data.remoto.ApiClient
+import ec.edu.bibliosec.data.remoto.ClienteFlavor
+import ec.edu.bibliosec.data.remoto.UiDataSourceApi
+import ec.edu.bibliosec.data.segura.ClienteSeguro
+import ec.edu.bibliosec.data.vulnerable.ClienteVulnerable
+import ec.edu.bibliosec.ui.UiDataSource
+import io.ktor.client.engine.HttpClientEngine
 
 /**
  * Punto de composición de la aplicación.
@@ -51,4 +58,22 @@ object ServiceLocator {
     }
 
     fun repositoriosActuales(): Repositorios? = repositorios
+
+    private var fuenteApi: UiDataSource? = null
+
+    /**
+     * Parte 4: la app usa la API. Una sola instancia (y un solo HttpClient) por
+     * proceso, aunque la Activity se recree. `context` debe ser el de la aplicación.
+     */
+    fun fuenteApi(context: Any, apiUrl: String, motor: () -> HttpClientEngine): UiDataSource =
+        fuenteApi ?: crearFuenteApi(context, apiUrl, motor()).also { fuenteApi = it }
+
+    fun crearFuenteApi(context: Any, apiUrl: String, motor: HttpClientEngine): UiDataSource {
+        val cliente: ClienteFlavor = if (secureMode) {
+            ClienteSeguro(crearSesionSegura(context))
+        } else {
+            ClienteVulnerable(crearSesionVulnerable(context))
+        }
+        return UiDataSourceApi(ApiClient(apiUrl, motor, cliente::token), cliente)
+    }
 }

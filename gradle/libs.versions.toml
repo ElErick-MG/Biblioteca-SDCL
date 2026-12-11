@@ -7,6 +7,11 @@ activity = "1.13.0"
 junit = "4.13.2"
 detekt = "1.23.8"
 securityCrypto = "1.1.0-alpha06"
+# Parte 4 (app contra la API). Versiones estables verificadas en Maven Central (10/12/2026);
+# compatibles con Kotlin 2.4.10: Ktor 3.6.2 usa stdlib 2.3.21, serialization 1.13.0 usa 2.4.10.
+ktor = "3.6.2"
+kotlinxSerialization = "1.13.0"
+coroutines = "1.11.0"
 
 [libraries]
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
@@ -16,11 +21,26 @@ sqldelight-sqlite-driver = { module = "app.cash.sqldelight:sqlite-driver", versi
 junit = { module = "junit:junit", version.ref = "junit" }
 # Última versión publicada de androidx.security:security-crypto; provee EncryptedSharedPreferences sobre Android Keystore (VULN-05).
 androidx-security-crypto = { module = "androidx.security:security-crypto", version.ref = "securityCrypto" }
+# Cliente HTTP de la API: núcleo multiplataforma + JSON.
+ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
+ktor-client-content-negotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }
+ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
+# Motor en Android: HttpURLConnection del sistema. No se usa OkHttp porque Ktor 3.6.2 trae
+# okhttp-android 5.5.1, que exige compileSdk 37 y AGP 9.0.1 solo llega a 36.
+ktor-client-android = { module = "io.ktor:ktor-client-android", version.ref = "ktor" }
+# Solo en jvmTest (JVM, sin la restricción de compileSdk).
+ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
+# Solo pruebas: respuestas simuladas sin red.
+ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 composeCompiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 composeMultiplatform = { id = "org.jetbrains.compose", version.ref = "compose" }
 sqldelight = { id = "app.cash.sqldelight", version.ref = "sqldelight" }
 detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }

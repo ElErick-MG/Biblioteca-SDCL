@@ -22,4 +22,18 @@ object HtmlSanitizer {
             )
         }
     }
+
+    /**
+     * Inverso exacto de [escape] (parte 4). La API segura devuelve las reseñas
+     * escapadas para cualquier cliente HTML; la app las muestra con `Text`, que
+     * nunca interpreta HTML, así que las decodifica para no mostrar `&lt;`.
+     * `&amp;` va al final para que `&amp;lt;` quede como el texto literal `&lt;`.
+     * Prohibido pasar el resultado a un WebView o a HTML sin volver a escapar.
+     */
+    fun unescape(input: String): String = input
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&amp;", "&")
 }

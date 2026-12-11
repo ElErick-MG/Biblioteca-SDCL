@@ -19,8 +19,10 @@ import ec.edu.bibliosec.security.ahoraMilis
 import ec.edu.bibliosec.security.crearSesionSegura
 import ec.edu.bibliosec.ui.AppState
 import ec.edu.bibliosec.ui.Ruta
-import ec.edu.bibliosec.ui.UiDataSource
+import ec.edu.bibliosec.ui.UiDataSourceLocal
 import ec.edu.bibliosec.ui.segura.ComprobanteHtmlSegura
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -57,8 +59,9 @@ class SeguridadTest {
         )
     }
 
-    private fun estadoSeguro(f: Fixture): AppState =
-        AppState(UiDataSource(f.database, f.repos), esSeguro = true).also { it.iniciar() }
+    /** Parte 4: `AppState` corre las acciones en [scope]; las pruebas esperan su `Job`. */
+    private fun estadoSeguro(f: Fixture, scope: CoroutineScope): AppState =
+        AppState(UiDataSourceLocal(f.database, f.repos), esSeguro = true, scope = scope)
 
     // VULN-01 ---------------------------------------------------------------
 
@@ -190,18 +193,19 @@ class SeguridadTest {
     }
 
     @Test
-    fun `AppState segura bloquea login admin de lector y valida el formulario`() {
-        val state = estadoSeguro(fixture())
+    fun `AppState segura bloquea login admin de lector y valida el formulario`() = runTest {
+        val state = estadoSeguro(fixture(), this)
 
-        state.loginAdmin("lector1", "lector123")
+        state.loginAdmin("lector1", "lector123").join()
         assertEquals(Ruta.Login, state.ruta)
         assertTrue(state.mensaje.contains("Acceso denegado"))
 
-        state.login("lector1", "lector123")
+        state.login("lector1", "lector123").join()
         assertEquals(Ruta.Catalogo, state.ruta)
 
         state.cambiarDias("-5")
-        state.enviarPrestamo(1L)
+        // La validación local corta antes de llamar a la fuente: no hay Job que esperar.
+        assertNull(state.enviarPrestamo(1L))
         assertEquals(Ruta.Catalogo, state.ruta)
         assertTrue(state.mensaje.contains("entre 1 y 15"))
     }
@@ -228,10 +232,10 @@ class SeguridadTest {
     }
 
     @Test
-    fun `cerrar sesion limpia la sesion cifrada`() {
+    fun `cerrar sesion limpia la sesion cifrada`() = runTest {
         val f = fixture()
-        val state = estadoSeguro(f)
-        state.login("lector1", "lector123")
+        val state = estadoSeguro(f, this)
+        state.login("lector1", "lector123").join()
         assertNotNull(f.sesion.leer())
 
         state.cerrarSesion()
@@ -247,13 +251,15 @@ class SeguridadTest {
     }
 
     @Test
-    fun `registrar libro como bibliotecario seguro persiste el libro`() {
+    fun `registrar libro como bibliotecario seguro persiste el libro`() = runTest {
         val f = fixture()
-        val state = estadoSeguro(f)
-        state.login("biblio1", "admin123")
+        val state = estadoSeguro(f, this)
+        state.login("biblio1", "admin123").join()
         val antes = f.database.bibliotecaQueries.contarLibros().executeAsOne()
 
-        state.registrarLibro("I-004", "Nuevo libro", "Autor", "Cat", 2, false)
+        val registro = state.registrarLibro("I-004", "Nuevo libro", "Autor", "Cat", 2, false)
+        assertNotNull(registro)
+        registro!!.join()
 
         val despues = f.database.bibliotecaQueries.contarLibros().executeAsOne()
         assertEquals(antes + 1, despues)

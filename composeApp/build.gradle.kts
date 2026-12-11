@@ -1,8 +1,11 @@
+import java.net.URI
+
 plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.sqldelight)
     alias(libs.plugins.detekt)
     id("jacoco")   // cobertura real de validation/ y security/ (F6)
@@ -38,12 +41,19 @@ kotlin {
             implementation(compose.material3)
             implementation(compose.preview)
             implementation(libs.sqldelight.runtime)
+            // Parte 4: cliente de la API (Ktor + kotlinx.serialization) y coroutines.
+            implementation(libs.ktor.client.core)
+            implementation(libs.ktor.client.content.negotiation)
+            implementation(libs.ktor.serialization.kotlinx.json)
+            implementation(libs.kotlinx.serialization.json)
+            implementation(libs.kotlinx.coroutines.core)
         }
 
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
             implementation(libs.sqldelight.android.driver)
             implementation(libs.androidx.security.crypto)
+            implementation(libs.ktor.client.android)
         }
 
         jvmMain.dependencies {
@@ -57,6 +67,10 @@ kotlin {
 
         jvmTest.dependencies {
             implementation(libs.junit)
+            implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.ktor.client.mock)
+            // Pruebas de integración opcionales contra la API real (BIBLIOSEC_API_*).
+            implementation(libs.ktor.client.okhttp)
         }
     }
 }
@@ -113,6 +127,50 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+/**
+ * Parte 4: URL de la API por flavor y tipo de build (BuildConfig.API_URL).
+ * Se configura con propiedades de Gradle (gradle.properties o -P...):
+ *  - bibliosec.apiUrl.vulnerable   → solo hosts locales (regla del enunciado).
+ *  - bibliosec.apiUrl.seguraDebug  → https, o http solo hacia hosts locales.
+ *  - bibliosec.apiUrl.segura       → release segura: https obligatorio (Render).
+ * Una URL que no cumpla detiene la compilación en vez de generar un APK inseguro.
+ */
+val hostsLocales = setOf("10.0.2.2", "10.0.3.2", "127.0.0.1", "localhost")
+
+fun urlApi(flavor: String, buildType: String): String {
+    val (propiedad, porDefecto) = when {
+        flavor == "vulnerable" -> "bibliosec.apiUrl.vulnerable" to "http://10.0.2.2:8081"
+        buildType == "release" -> "bibliosec.apiUrl.segura" to "https://bibliosec-api.invalid"
+        else -> "bibliosec.apiUrl.seguraDebug" to "http://10.0.2.2:8080"
+    }
+    val url = providers.gradleProperty(propiedad).orNull?.trim()?.trimEnd('/')
+        ?.takeIf { it.isNotEmpty() } ?: porDefecto
+    val uri = URI(url)
+    val esLocal = uri.host in hostsLocales
+    val valida = when {
+        flavor == "vulnerable" -> esLocal && uri.scheme in setOf("http", "https")
+        buildType == "release" -> uri.scheme == "https" && !uri.host.isNullOrBlank()
+        else -> uri.scheme == "https" || (uri.scheme == "http" && esLocal)
+    }
+    if (!valida) {
+        throw GradleException(
+            "$propiedad=$url no es válida para $flavor/$buildType: la vulnerable solo apunta a " +
+                "localhost/10.0.2.2 y la segura usa https (http solo hacia localhost en debug).",
+        )
+    }
+    return url
+}
+
+androidComponents {
+    onVariants { variant ->
+        val url = urlApi(variant.flavorName.orEmpty(), variant.buildType.orEmpty())
+        variant.buildConfigFields?.put(
+            "API_URL",
+            com.android.build.api.variant.BuildConfigField("String", "\"$url\"", "URL base de la API BiblioSec"),
+        )
     }
 }
 
