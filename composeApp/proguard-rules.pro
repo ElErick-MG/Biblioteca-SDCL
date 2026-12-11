@@ -1,5 +1,5 @@
 # Reglas de R8 para la variante segura (VULN-08).
-# El objetivo es ofuscar y eliminar código muerto sin romper SQLDelight/Compose.
+# El objetivo es ofuscar y eliminar código muerto sin romper Compose ni kotlinx.serialization.
 -dontwarn kotlinx.**
 -dontwarn androidx.compose.**
 
@@ -11,9 +11,6 @@
 -dontwarn com.google.errorprone.annotations.RestrictedApi
 -dontwarn javax.annotation.Nullable
 -dontwarn javax.annotation.concurrent.GuardedBy
-
-# SQLDelight genera implementaciones referenciadas por nombre desde el esquema.
--keep class ec.edu.bibliosec.db.** { *; }
 
 # Conservar anotaciones y clases internas usadas por Compose y por el runtime de Kotlin.
 -keepattributes *Annotation*, InnerClasses, Signature, Exceptions

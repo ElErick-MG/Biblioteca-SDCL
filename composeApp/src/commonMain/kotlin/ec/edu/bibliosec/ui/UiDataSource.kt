@@ -10,10 +10,9 @@ import ec.edu.bibliosec.domain.Usuario
 /**
  * Datos que necesita la UI (parte 4: con coroutines).
  *
- * Implementaciones:
- *  - `data.remoto.UiDataSourceApi`: la que usa la app, contra la API BiblioSec.
- *  - [UiDataSourceLocal]: SQLite/SQLDelight de F1–F8; queda para las pruebas
- *    JVM de los repositorios locales y como material del laboratorio original.
+ * Implementación: `data.remoto.UiDataSourceApi`, contra la API BiblioSec
+ * (server/: Python + Flask + PostgreSQL). La BD local SQLite de F1–F8 se retiró:
+ * los datos y las consultas vulnerables/seguras viven ahora en el servidor.
  *
  * Los errores llegan como excepciones (`ApiException`, `SinConexionException`,
  * `AccesoDenegadoException`, `IllegalArgumentException`); AppState los traduce

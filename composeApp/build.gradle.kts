@@ -6,7 +6,6 @@ plugins {
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinSerialization)
-    alias(libs.plugins.sqldelight)
     alias(libs.plugins.detekt)
     id("jacoco")   // cobertura real de validation/ y security/ (F6)
 }
@@ -31,7 +30,7 @@ kotlin {
         }
     }
 
-    // Target JVM sin UI: permite probar la BD con JdbcSqliteDriver en memoria (F1/F6).
+    // Target JVM sin UI: pruebas de la lógica común y del cliente de la API con MockEngine (F6).
     jvm()
 
     sourceSets {
@@ -40,7 +39,6 @@ kotlin {
             implementation(compose.foundation)
             implementation(compose.material3)
             implementation(compose.preview)
-            implementation(libs.sqldelight.runtime)
             // Parte 4: cliente de la API (Ktor + kotlinx.serialization) y coroutines.
             implementation(libs.ktor.client.core)
             implementation(libs.ktor.client.content.negotiation)
@@ -51,13 +49,8 @@ kotlin {
 
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
-            implementation(libs.sqldelight.android.driver)
             implementation(libs.androidx.security.crypto)
             implementation(libs.ktor.client.android)
-        }
-
-        jvmMain.dependencies {
-            implementation(libs.sqldelight.sqlite.driver)
         }
 
         commonTest.dependencies {
@@ -171,14 +164,6 @@ androidComponents {
             "API_URL",
             com.android.build.api.variant.BuildConfigField("String", "\"$url\"", "URL base de la API BiblioSec"),
         )
-    }
-}
-
-sqldelight {
-    databases {
-        create("BibliotecaDatabase") {
-            packageName.set("ec.edu.bibliosec.db")
-        }
     }
 }
 
