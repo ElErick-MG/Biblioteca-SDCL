@@ -1,0 +1,85 @@
+# Laboratorio local de BiblioSec: PostgreSQL + API segura (8080) + API vulnerable (8081).
+#
+#   cd server
+#   cp .env.example .env      # y poner contraseñas y JWT_SECRET propios
+#   docker compose up --build
+#
+# Las dos APIs se publican solo en 127.0.0.1. La vulnerable NUNCA debe exponerse
+# fuera de localhost (regla del enunciado). Para un teléfono físico por USB:
+#   adb reverse tcp:8080 tcp:8080 && adb reverse tcp:8081 tcp:8081
+name: bibliosec
+
+x-endurecimiento: &endurecimiento
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD en server/.env}
+      POSTGRES_DB: postgres
+      SEGURA_DB_PASSWORD: ${SEGURA_DB_PASSWORD:?Defina SEGURA_DB_PASSWORD en server/.env}
+      VULNERABLE_DB_PASSWORD: ${VULNERABLE_DB_PASSWORD:?Defina VULNERABLE_DB_PASSWORD en server/.env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # Por TCP: durante la inicialización el servidor temporal solo escucha en el
+      # socket Unix, así que esto pasa recién cuando las bases ya están creadas.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    # Sin puertos publicados: solo las APIs llegan a la BD, por la red interna.
+    networks:
+      - interna
+    restart: unless-stopped
+
+  api-segura:
+    <<: *endurecimiento
+    build: .
+    environment:
+      MODO: segura
+      DATABASE_URL: postgresql://app_segura:${SEGURA_DB_PASSWORD}@db:5432/bibliosec_segura
+      JWT_SECRET: ${JWT_SECRET:?Defina JWT_SECRET (32 bytes o más) en server/.env}
+    ports:
+      - "127.0.0.1:8080:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - interna
+      - publica
+
+  api-vulnerable:
+    <<: *endurecimiento
+    build: .  # misma imagen que api-segura (las capas salen de la caché)
+    environment:
+      MODO: vulnerable
+      DATABASE_URL: postgresql://app_vulnerable:${VULNERABLE_DB_PASSWORD}@db:5432/bibliosec_vulnerable
+    ports:
+      # Solo localhost: la API vulnerable no se publica en ninguna otra interfaz.
+      - "127.0.0.1:8081:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - interna
+      - publica
+
+networks:
+  # Red sin salida a internet: la BD no es alcanzable desde fuera.
+  interna:
+    internal: true
+  publica: {}
+
+volumes:
+  pgdata:

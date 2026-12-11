@@ -20,5 +20,12 @@ captures/
 .DS_Store
 Thumbs.db
 
+# Python (API en server/)
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.env
+
 # Reportes generados (las evidencias sí se versionan)
 *.sarif.bin

@@ -1,0 +1,4 @@
+# Herramientas de pruebas y SAST (solo desarrollo y CI).
+-r requirements.txt
+pytest==9.2.0
+bandit==1.9.4
