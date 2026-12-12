@@ -30,6 +30,45 @@ export MODO=segura DATABASE_URL=postgresql://postgres@localhost:5432/bibliosec_s
 gunicorn -w 2 -b 127.0.0.1:8080 wsgi:app
 ```
 
+## Sin Docker (Windows)
+
+Para PCs donde Docker Desktop no se puede instalar (por ejemplo Windows 10 anterior a 22H2). `run-local.ps1` levanta PostgreSQL y las dos APIs con el mismo esquema de roles y bases que Compose. Probado en Windows PowerShell 5.1 partiendo de una carpeta limpia.
+
+**Requisitos (una sola vez)**
+
+| Qué | Cómo |
+| --- | --- |
+| Python 3.10 o superior | python.org (marcar «Add to PATH»). Si no está en el PATH: `$env:BIBLIOSEC_PYTHON = 'C:\ruta\python.exe'` |
+| PostgreSQL 16 | Opción A: ZIP portable «binaries» de EnterpriseDB, descomprimirlo en cualquier carpeta. Opción B: instalador normal. |
+
+El script busca `pg_ctl.exe` en este orden: parámetro `-PgBin`, variable `BIBLIOSEC_PGBIN`, el PATH, `C:\Program Files\PostgreSQL\*\bin` y `<carpeta del repo>\..\tools\pgsql\bin`.
+
+**Uso**
+
+```powershell
+cd server
+.\run-local.ps1 up                       # 1ª vez: crea .venv, instala dependencias, genera .env con secretos aleatorios, inicializa PostgreSQL y arranca todo
+.\run-local.ps1 up -PgBin D:\pgsql\bin   # si PostgreSQL está en otra carpeta
+.\run-local.ps1 status
+.\run-local.ps1 up -AdbReverse           # además expone 8080/8081 al teléfono por USB
+.\run-local.ps1 down                     # apaga APIs y PostgreSQL
+.\run-local.ps1 reset                    # apaga y BORRA los datos del laboratorio
+```
+
+- `server/.env` **no se sube al repo**: cada persona genera el suyo (el script lo hace solo; `.env.example` documenta las variables si prefieres crearlo a mano).
+- Todo escucha en `127.0.0.1` (PostgreSQL 54330, segura 8080, vulnerable 8081). Para atacar desde una VM Kali usa `-HostVulnerable <IP del adaptador host-only>`, nunca `0.0.0.0`.
+- Usa el servidor de desarrollo de Flask porque gunicorn no corre en Windows. Es solo para laboratorio.
+- Los registros quedan en `server/.local/` (ignorada por git).
+
+**Compilar y probar la app**
+
+| Dónde se prueba | URL que usa la app | Comando |
+| --- | --- | --- |
+| Emulador | `10.0.2.2:8080` (segura) y `10.0.2.2:8081` (vulnerable); son los valores por defecto | `./gradlew assembleVulnerableDebug assembleSeguraDebug` |
+| Teléfono por USB | `127.0.0.1` con `adb reverse` | `./run-local.ps1 up -AdbReverse` y compilar con `-Pbibliosec.apiUrl.seguraDebug=http://127.0.0.1:8080 -Pbibliosec.apiUrl.vulnerable=http://127.0.0.1:8081` |
+
+Si el PC tiene poca RAM, el emulador más estable fue el AVD con imagen AOSP sin Google APIs: `sdkmanager "system-images;android-30;default;x86_64"`, 2 núcleos y 1 GB de RAM.
+
 ## Docker Compose (laboratorio local)
 
 ```bash

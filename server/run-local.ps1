@@ -20,7 +20,8 @@
 [CmdletBinding()]
 param(
     [Parameter(Position = 0)][ValidateSet('up', 'down', 'status', 'reset')][string]$Accion = 'up',
-    [string]$PgBin = 'C:\Daniel\tools\pgsql\bin',
+    # Carpeta bin de PostgreSQL. Si se omite se busca sola (ver Resolver-PgBin).
+    [string]$PgBin = '',
     [int]$PuertoPg = 54330,
     [int]$PuertoSegura = 8080,
     [int]$PuertoVulnerable = 8081,
@@ -34,13 +35,68 @@ $Raiz    = $PSScriptRoot
 $Estado  = Join-Path $Raiz '.local'          # datos, logs y PIDs (ignorado por git)
 $Datos   = Join-Path $Estado 'pgdata'
 $Python  = Join-Path $Raiz '.venv\Scripts\python.exe'
-$PgCtl   = Join-Path $PgBin 'pg_ctl.exe'
-$Psql    = Join-Path $PgBin 'psql.exe'
-$InitDb  = Join-Path $PgBin 'initdb.exe'
+
+function Resolver-PgBin {
+    # Orden: -PgBin, variable BIBLIOSEC_PGBIN, pg_ctl en el PATH, instalacion tipica de Windows, tools\pgsql junto al repo.
+    $candidatos = @($PgBin, $env:BIBLIOSEC_PGBIN)
+    $enPath = Get-Command pg_ctl.exe -ErrorAction SilentlyContinue
+    if ($enPath) { $candidatos += Split-Path $enPath.Source }
+    $candidatos += Get-ChildItem 'C:\Program Files\PostgreSQL' -Directory -ErrorAction SilentlyContinue |
+        Sort-Object Name -Descending | ForEach-Object { Join-Path $_.FullName 'bin' }
+    # <carpeta que contiene el repo>\tools\pgsql\bin (en esta PC: C:\Daniel\tools\pgsql\bin)
+    $candidatos += Join-Path (Split-Path (Split-Path $Raiz -Parent) -Parent) 'tools\pgsql\bin'
+    foreach ($c in $candidatos) {
+        if ($c -and (Test-Path (Join-Path $c 'pg_ctl.exe'))) { return $c }
+    }
+    throw ("No encontre PostgreSQL (pg_ctl.exe). Opciones:`n" +
+        "  1) Descarga el ZIP portable 'PostgreSQL 16 binaries' (EnterpriseDB), descomprimelo y pasa la ruta:`n" +
+        "       .\run-local.ps1 up -PgBin C:\ruta\pgsql\bin`n" +
+        "     o define la variable de entorno BIBLIOSEC_PGBIN con esa ruta.`n" +
+        "  2) Instala PostgreSQL 16 normal (queda en C:\Program Files\PostgreSQL\16\bin y se detecta solo).`n" +
+        "Mas detalle en server\README.md (seccion 'Sin Docker').")
+}
+
+function Asegurar-Env {
+    # Si no existe server\.env lo crea con secretos aleatorios (no se imprimen ni se versionan).
+    $ruta = Join-Path $Raiz '.env'
+    if (Test-Path $ruta) { return }
+    Write-Host '== Creando server\.env con secretos aleatorios (esta en .gitignore)'
+    $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+    $nuevo = {
+        $b = New-Object byte[] 32; $rng.GetBytes($b)
+        [Convert]::ToBase64String($b).TrimEnd('=').Replace('+', '-').Replace('/', '_')
+    }
+    $lineas = @(
+        "# Generado por run-local.ps1 el $(Get-Date -Format 'dd/MM/yyyy'). NO versionar (server/.env esta en .gitignore).",
+        "POSTGRES_PASSWORD=$(& $nuevo)",
+        "SEGURA_DB_PASSWORD=$(& $nuevo)",
+        "VULNERABLE_DB_PASSWORD=$(& $nuevo)",
+        "JWT_SECRET=$(& $nuevo)"
+    )
+    Set-Content -Path $ruta -Value $lineas -Encoding ASCII
+}
+
+function Asegurar-Venv {
+    # Crea .venv e instala requirements.txt la primera vez (necesita Python 3.10 o superior).
+    if (Test-Path $Python) { return }
+    $py = Get-Command python.exe -ErrorAction SilentlyContinue
+    if ($env:BIBLIOSEC_PYTHON -and (Test-Path $env:BIBLIOSEC_PYTHON)) { $exe = $env:BIBLIOSEC_PYTHON; $pre = @() }
+    elseif ($py -and $py.Source -notmatch 'WindowsApps') { $exe = $py.Source; $pre = @() }
+    elseif (Get-Command py.exe -ErrorAction SilentlyContinue) { $exe = 'py'; $pre = @('-3') }
+    else { throw 'No encontre Python 3.10+ (instalalo desde python.org y marca "Add to PATH").' }
+    # Sin comillas dobles dentro del -c: PowerShell 5.1 las pierde al llamar a un .exe.
+    $ver = (& $exe @pre -c 'import sys; print(sys.version_info[0], sys.version_info[1])') -replace ' ', '.'
+    if ([version]$ver -lt [version]'3.10') { throw "Se necesita Python 3.10 o superior (encontre $ver)." }
+    Write-Host "== Creando .venv con Python $ver e instalando dependencias (solo la primera vez)"
+    & $exe @pre -m venv (Join-Path $Raiz '.venv')
+    if ($LASTEXITCODE -ne 0) { throw 'No se pudo crear el entorno virtual.' }
+    & $Python -m pip install --disable-pip-version-check -q -r (Join-Path $Raiz 'requirements.txt')
+    if ($LASTEXITCODE -ne 0) { throw 'pip install fallo; revisa tu conexion.' }
+}
 
 function Leer-Env {
     $ruta = Join-Path $Raiz '.env'
-    if (-not (Test-Path $ruta)) { throw "Falta server\.env (copia .env.example y cambia los valores)." }
+    if (-not (Test-Path $ruta)) { throw "Falta server\.env (lo crea .\run-local.ps1 up)." }
     $d = @{}
     foreach ($l in Get-Content $ruta -Encoding UTF8) {
         if ($l -match '^\s*([A-Z_]+)\s*=\s*(.+?)\s*$') { $d[$Matches[1]] = $Matches[2] }
@@ -101,7 +157,8 @@ function Detener-Apis {
 }
 
 function Subir {
-    foreach ($f in $Python, $PgCtl, $Psql, $InitDb) { if (-not (Test-Path $f)) { throw "No existe $f" } }
+    Asegurar-Venv
+    Asegurar-Env
     New-Item -ItemType Directory -Force -Path $Estado | Out-Null
     $script:Cfg = Leer-Env
 
@@ -116,9 +173,12 @@ function Subir {
     if (-not (Pg-Corre)) {
         Write-Host "== Arrancando PostgreSQL en 127.0.0.1:$PuertoPg"
         # Start-Process (no pipe): postgres hereda el stdout y un "| Out-Null" nunca terminaria.
-        $arr = Start-Process -FilePath $PgCtl -Wait -PassThru -WindowStyle Hidden `
+        # Sin -Wait: en PowerShell 5.1 espera tambien a los hijos (postgres) y no termina nunca.
+        $arr = Start-Process -FilePath $PgCtl -PassThru -WindowStyle Hidden `
             -ArgumentList @('start', '-D', "`"$Datos`"", '-o', "`"-p $PuertoPg -c listen_addresses=127.0.0.1`"", '-l', "`"$(Join-Path $Estado 'postgres.log')`"", '-w') `
             -RedirectStandardOutput (Join-Path $Estado 'pg_ctl.out') -RedirectStandardError (Join-Path $Estado 'pg_ctl.err')
+        $null = $arr.Handle   # PS 5.1: sin tocar el handle, ExitCode puede salir vacio con -PassThru
+        if (-not $arr.WaitForExit(90000)) { throw 'pg_ctl start no termino en 90 s; revisa .local\postgres.log' }
         if ($arr.ExitCode -ne 0) { throw 'pg_ctl start fallo; revisa .local\postgres.log' }
     }
 
@@ -143,8 +203,11 @@ REVOKE ALL ON DATABASE bibliosec_vulnerable FROM PUBLIC;
         $adb = Get-Command adb -ErrorAction SilentlyContinue
         if (-not $adb) { Write-Warning 'adb no esta en el PATH; omito adb reverse.' }
         else {
-            foreach ($p in $PuertoSegura, $PuertoVulnerable) { & adb reverse "tcp:$p" "tcp:$p" | Out-Null }
-            Write-Host "== adb reverse listo para $PuertoSegura y $PuertoVulnerable"
+            $ErrorActionPreference = 'Continue'
+            foreach ($p in $PuertoSegura, $PuertoVulnerable) { & adb reverse "tcp:$p" "tcp:$p" 2>&1 | Out-Null }
+            $ErrorActionPreference = 'Stop'
+            if ($LASTEXITCODE -eq 0) { Write-Host "== adb reverse listo para $PuertoSegura y $PuertoVulnerable" }
+            else { Write-Warning 'adb reverse fallo (conecta el telefono por USB con depuracion activada).' }
         }
     }
     if ($HostVulnerable -ne '127.0.0.1') {
@@ -161,7 +224,10 @@ function Bajar {
         if (Pg-Corre) { & $PgCtl stop -D $Datos -m fast | Out-Null; Write-Host '  postgres detenido' }
     }
     if (Get-Command adb -ErrorAction SilentlyContinue) {
-        foreach ($p in $PuertoSegura, $PuertoVulnerable) { & adb reverse --remove "tcp:$p" 2>$null | Out-Null }
+        # adb escribe en stderr si no hay dispositivo; con $ErrorActionPreference='Stop' eso abortaria el script.
+        $ErrorActionPreference = 'Continue'
+        foreach ($p in $PuertoSegura, $PuertoVulnerable) { & adb reverse --remove "tcp:$p" 2>&1 | Out-Null }
+        $ErrorActionPreference = 'Stop'
     }
 }
 
@@ -173,6 +239,11 @@ function Ver-Estado {
         catch { "{0,-10} : abajo" -f "api-$($x[0])" }
     }
 }
+
+try { $PgBin = Resolver-PgBin } catch { if ($Accion -eq 'up') { throw } else { $PgBin = '' } }
+$PgCtl  = if ($PgBin) { Join-Path $PgBin 'pg_ctl.exe' }  else { 'pg_ctl.exe' }
+$Psql   = if ($PgBin) { Join-Path $PgBin 'psql.exe' }    else { 'psql.exe' }
+$InitDb = if ($PgBin) { Join-Path $PgBin 'initdb.exe' }  else { 'initdb.exe' }
 
 switch ($Accion) {
     'up'     { Subir }
