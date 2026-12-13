@@ -22,3 +22,15 @@ Thumbs.db
 
 # Reportes generados (las evidencias sí se versionan)
 *.sarif.bin
+
+# Secretos y variables de entorno
+.env
+.env.*
+
+# Backend local
+/server/data/
+/data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm

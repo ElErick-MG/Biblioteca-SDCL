@@ -32,6 +32,12 @@ import ec.edu.bibliosec.ui.vulnerable.ComprobanteHtmlVulnerable
  */
 @Composable
 fun App(database: BibliotecaDatabase, resumen: String, esSeguro: Boolean) {
+
+    if (esSeguro) {
+        AppRemota()
+        return
+    }
+
     val source = remember(database) {
         UiDataSource(database, ServiceLocator.repositoriosActuales())
     }

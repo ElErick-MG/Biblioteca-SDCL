@@ -1,0 +1,26 @@
+.git
+.github
+.gradle
+.kotlin
+.idea
+.vscode
+**/.gradle
+**/build
+composeApp
+local.properties
+gradle.properties
+*.apk
+*.aab
+*.log
+
+# Secretos y variables de entorno
+.env
+.env.*
+
+# Backend local
+/server/data/
+/data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm

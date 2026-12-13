@@ -5,12 +5,13 @@ plugins {
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.sqldelight)
     alias(libs.plugins.detekt)
+    alias(libs.plugins.kotlinSerialization)
 }
 
 detekt {
     config.setFrom(files("../config/detekt/detekt.yml"))
     buildUponDefaultConfig = true
-    // El plugin no descubre automáticamente los source sets KMP.
+
     source = files(
         "src/commonMain/kotlin",
         "src/androidMain/kotlin",
@@ -20,31 +21,58 @@ detekt {
 }
 
 kotlin {
+
     androidTarget {
         compilerOptions {
-            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+            jvmTarget.set(
+                org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+            )
         }
     }
 
-    // Target JVM sin UI: permite probar la BD con JdbcSqliteDriver en memoria (F1/F6).
+    // Target JVM para pruebas
     jvm()
 
     sourceSets {
+
         commonMain.dependencies {
+
+            // Compose Multiplatform
             implementation(compose.runtime)
             implementation(compose.foundation)
             implementation(compose.material3)
             implementation(compose.preview)
+
+            // SQLDelight
             implementation(libs.sqldelight.runtime)
+
+            // Ktor Client
+            implementation(libs.ktor.client.core)
+            implementation(libs.ktor.client.content.negotiation)
+            implementation(libs.ktor.serialization.kotlinx.json)
+
+            // Coroutines
+            implementation(libs.kotlinx.coroutines.core)
         }
 
         androidMain.dependencies {
+
             implementation(libs.androidx.activity.compose)
             implementation(libs.sqldelight.android.driver)
+
+            // Motor HTTP para Android
+            implementation(libs.ktor.client.okhttp)
+
+            // Coroutines para Android
+            implementation(libs.kotlinx.coroutines.android)
         }
 
         jvmMain.dependencies {
+
             implementation(libs.sqldelight.sqlite.driver)
+
+            // Motor HTTP para JVM
+            implementation(libs.ktor.client.cio)
         }
 
         jvmTest.dependencies {
@@ -54,63 +82,106 @@ kotlin {
 }
 
 android {
+
     namespace = "ec.edu.bibliosec"
-    compileSdk = 36   // Compose 1.11 / androidx.activity 1.13 exigen API 36 para compilar
+
+    compileSdk = 36
 
     defaultConfig {
+
         applicationId = "ec.edu.bibliosec"
+
         minSdk = 26
         targetSdk = 35
+
         versionCode = 1
         versionName = "1.0"
     }
 
-    // Dos variantes instalables a la vez: .vulnerable y .segura (F0).
+    // Variantes originales
     flavorDimensions += "modo"
+
     productFlavors {
+
         create("vulnerable") {
+
             dimension = "modo"
+
             applicationIdSuffix = ".vulnerable"
             versionNameSuffix = "-vuln"
-            resValue("string", "app_name", "BiblioSec (VULN)")
-            buildConfigField("boolean", "SECURE_MODE", "false")
+
+            resValue(
+                "string",
+                "app_name",
+                "BiblioSec (VULN)"
+            )
+
+            buildConfigField(
+                "boolean",
+                "SECURE_MODE",
+                "false"
+            )
         }
+
         create("segura") {
+
             dimension = "modo"
+
             applicationIdSuffix = ".segura"
             versionNameSuffix = "-seg"
-            resValue("string", "app_name", "BiblioSec (SEGURA)")
-            buildConfigField("boolean", "SECURE_MODE", "true")
+
+            resValue(
+                "string",
+                "app_name",
+                "BiblioSec (SEGURA)"
+            )
+
+            buildConfigField(
+                "boolean",
+                "SECURE_MODE",
+                "true"
+            )
         }
     }
 
     buildFeatures {
+
         buildConfig = true
-        resValues = true   // AGP 9 desactiva resValue por defecto; necesario para app_name por flavor
+        resValues = true
     }
 
     buildTypes {
-        getByName("debug") { }
+
+        getByName("debug") {
+        }
 
         getByName("release") {
-            isMinifyEnabled = true      // mitigación VULN-08 (F5)
+
+            isMinifyEnabled = true
             isShrinkResources = true
+
             proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
+                getDefaultProguardFile(
+                    "proguard-android-optimize.txt"
+                ),
                 "proguard-rules.pro",
             )
         }
     }
 
     compileOptions {
+
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
 }
 
 sqldelight {
+
     databases {
+
         create("BibliotecaDatabase") {
+
             packageName.set("ec.edu.bibliosec.db")
         }
     }
