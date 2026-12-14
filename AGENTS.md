@@ -2,7 +2,7 @@
 
 > **Proyecto:** `BiblioSec` — Sistema de biblioteca móvil con laboratorio de vulnerabilidades (versión *vulnerable* vs. versión *segura*).
 > **Audiencia:** cualquier agente de IA (Google Antigravity / VS Code / CLI) que trabaje en este repositorio.
-> **Estado verificado:** 01/12/2026 — **F0…F8 completadas**: 50 tests JVM, cobertura 100 % líneas / 93,7 % ramas, CI/CD verificado, re-test manual confirmado, MobSF 49→57→69 y `jadx` comparativo exportado. F9 en curso: fuente IEEE LaTeX lista en `docs/informe-ieee/`; pendientes el PDF y el ensayo con `scrcpy`.
+> **Estado verificado:** 14/12/2026 — la app consume una API propia (`server/`: Flask + PostgreSQL) y ya no usa SQLDelight. 179 tests del servidor, 42 JVM, CI en verde. Evidencia de la API y `jadx` repetidos; faltan las evidencias en dispositivo, el re-test manual, MobSF y el despliegue en Render; F9 (PDF y ensayo) en curso.
 
 ---
 
@@ -42,28 +42,28 @@
 | :--- | :--- |
 | Paquete base | `ec.edu.bibliosec` |
 | Gradle / AGP | AGP 9.0 con `android.builtInKotlin=false` y `android.newDsl=false` (modelo clásico, temporal hasta AGP 10); `compileSdk=36`, `targetSdk=35`, JVM target 17; `resValues=true` para `app_name` por flavor |
-| Target JVM | `jvm()` sin UI, solo para `JdbcSqliteDriver` en memoria y tests (`jvmTest`); los `actual` de JVM viven en `jvmMain` |
-| SQLDelight 2.4 | Los drivers están en `app.cash.sqldelight.driver.android.AndroidSqliteDriver` y `app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver`; la propiedad generada es `database.bibliotecaQueries` |
+| Target JVM | `jvm()` sin UI, solo para tests (`jvmTest`, con `ApiSimulada`); los `actual` de JVM viven en `jvmMain` |
+| Servidor | `server/`: Python 3.12 + Flask + PostgreSQL 16; modos `segura`/`vulnerable` con `MODO`; laboratorio con `server/run-local.ps1`; pruebas con `python -m pytest` (`TEST_PG_URL`) |
 | UI / navegación | `ui/` con `Ruta` (sealed interface), `AppState` (Compose state) y `UiDataSource` temporal; las pantallas son stateless y llevan `@Preview` de `androidx.compose.ui.tooling.preview.Preview` con `compose.preview`. Login con dos accesos separados (usuario/admin) y campos vacíos; `AccesoVulnerable` permite Admin sin rol en vulnerable, la ruta Admin exige rol en segura; el catálogo **no** muestra botón admin |
 | WebView | `expect @Composable ComprobanteWebView` en `commonMain`; actual Android decide por `BuildConfig.SECURE_MODE` entre `ui.vulnerable.configurarWebViewVulnerable` (JS on) y `ui.segura.configurarWebViewSegura` (JS off); actual JVM muestra el HTML como texto |
-| Código vulnerable | Todo en paquetes `...data.vulnerable` / `...ui.vulnerable` y marcado con `// VULN-n`; `ServiceLocator.inicializar(context, db)` inyecta esos repositorios solo en el flavor vulnerable |
+| Código vulnerable | App: paquetes `...data.vulnerable` / `...ui.vulnerable` con `// VULN-n`. Servidor: `bibliosec_api/vulnerable/` con `# VULN-n` |
 | Manifiesto vulnerable | Overlay en `src/vulnerable/AndroidManifest.xml` (NO `src/androidVulnerable/`): `allowBackup=true`, `usesCleartextTraffic=true`, INTERNET y `network_security_config` con cleartext |
 | Auditoría | Semgrep con `p/kotlin` + `.semgrep/biblio-rules.yml` (con `PYTHONUTF8=1` en Windows); Detekt con source sets KMP declarados manualmente (incluye `commonTest`); cobertura con `./gradlew jacocoJvmTestReport` acotado a `validation/` y `security/`; MobSF vía Docker (`bibliosec-mobsf`, API key `bibliosec_mobsf_f4_2026`, endpoints `/api/v1/upload`, `/scan`, `/report_json`, `/download_pdf`). Reportes en `docs/reportes/`; evidencias en `docs/evidencias/VULN-0X/` |
 | Módulo Gradle | `composeApp/` (único módulo de aplicación) |
 | Dominio | `Usuario`, `Libro`, `Prestamo`, `Resena`, `Rol`, `EstadoPrestamo` (modelos en `domain/`) |
-| Repositorios | Interfaces en `data/repo/`; implementaciones en `data/vulnerable/` y `data/segura/` |
-| Inyección | `ServiceLocator` en `di/` elige implementación según `BuildConfig.SECURE_MODE` (vía `expect/actual`) |
+| Acceso a datos | `data/remoto/` (cliente Ktor); `ClienteVulnerable` en `data/vulnerable/` y `ClienteSeguro` en `data/segura/` |
+| Inyección | `ServiceLocator` en `di/` elige el cliente según `BuildConfig.SECURE_MODE` |
 | Seguridad compartida | `security/`: `HtmlSanitizer`, `PasswordHasher` (expect), `SessionStore` (expect), `AccessPolicy`, `AppLogger` |
 | Validación | `validation/Validators.kt` con `ValidationResult` (sellado: `Ok` / `Error`) y allowlists, rangos y longitudes |
-| Los roles | `LECTOR` y `BIBLIOTECARIO`. El rol se lee de la BD por `userId`; **nunca** de preferencias editables |
-| Navegación | Rutas protegidas por `AccessPolicy` en navegación **y** casos de uso **y** repositorio |
+| Los roles | `LECTOR` y `BIBLIOTECARIO`. La API segura lee el rol de la BD en cada petición; **nunca** del cliente ni del token |
+| Autorización | `AccessPolicy` en la navegación de la app y `seguridad/politica.py` en la API, que es la que decide |
 | WebView | `javaScriptEnabled = false`, `allowFileAccess = false`, `allowContentAccess = false`, CSP `default-src 'none'` y HTML escapado con `HtmlSanitizer.escape()` |
 | Logs | Solo `AppLogger`; **nunca** `Log.*`/`println` con contraseñas, tokens ni datos personales. No-op en release |
 | Manifiesto | Segura: `allowBackup="false"`, `usesCleartextTraffic="false"`, `networkSecurityConfig`, `dataExtractionRules`. Componentes `exported="false"` salvo `MainActivity` (LAUNCHER) |
 | Contraseñas | Vulnerable: texto plano. Segura: PBKDF2WithHmacSHA256, ≥120 000 iteraciones, salt 16 bytes, formato `iter:saltB64:hashB64` |
 | Dependencia F5 | `androidx.security:security-crypto:1.1.0-alpha06` (declarada en `libs.versions.toml`) para `EncryptedSharedPreferences`; sus anotaciones de compilación se ignoran en `proguard-rules.pro` |
-| CI/CD | Ramas reales: `main`, `feature/lab-vulnerabilidades` (laboratorio, rojo permitido) y `feature/lab-fix-vulnerabilidades` (parches). **No existe `lab-vulnerable`**. Workflow en `.github/workflows/devsecops.yml` (también en la rama vulnerable, commit `7fadf75`, **solo CI**): SAST con `--exclude vulnerable` en ramas de parche/main |
-| Sesión | Guardar solo `userId`, `rol` y expiración; cifrada con `EncryptedSharedPreferences` (Keystore) en la versión segura |
+| CI/CD | `.github/workflows/devsecops.yml`: jobs `sast`, `detekt-and-tests`, `servidor`, `build`. Corre en `main`, `feature/lab-hibrido`, `feature/lab-vulnerabilidades` (rojo permitido) y `feature/lab-fix-vulnerabilidades`. **No existe `lab-vulnerable`** |
+| Sesión | Segura: `userId`, `rol`, expiración y token JWT en `EncryptedSharedPreferences`; nunca la contraseña |
 
 ---
 
@@ -95,7 +95,7 @@
 # Pruebas y análisis estático
 ./gradlew allTests
 ./gradlew detekt
-semgrep scan --config p/kotlin --config p/android --config .semgrep/biblio-rules.yml \
+semgrep scan --config p/kotlin --config .semgrep/biblio-rules.yml \
   --sarif --output semgrep.sarif --error composeApp/src
 
 # Instalación y proyección (dispositivo propio)

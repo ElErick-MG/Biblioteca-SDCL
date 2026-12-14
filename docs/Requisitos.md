@@ -1,7 +1,7 @@
 # Requisitos del Proyecto — BiblioSec
 
 > **Propósito de este archivo:** responder *qué debe cumplir la aplicación*, con criterios verificables y trazabilidad desde las historias de usuario hasta las evidencias.
-> **Estado:** requisitos derivados de `.docs/sistemaBiblioteca.md` (secciones 1, 3, 4, 5, 6, 7, 9, 10, 11); implementación pendiente (F0).
+> **Estado:** requisitos derivados de `.docs/sistemaBiblioteca.md` (secciones 1, 3, 4, 5, 6, 7, 9, 10, 11); actualizados el 14/12/2026 a la arquitectura con API y PostgreSQL.
 > **Reglas de trabajo:** ver [`../AGENTS.md`](../AGENTS.md) · **Estado del proyecto:** ver [`ContextoProyecto.md`](ContextoProyecto.md).
 
 ---
@@ -55,13 +55,13 @@ Todo requisito se marca con **P0** (obligatorio para la entrega) o **P1** (valor
 
 | ID | Requisito | Verificación | Fase | Prioridad |
 | :--- | :--- | :--- | :--- | :--- |
-| **RN-01** | Arquitectura **100 % local**: sin backend ni servicios externos. Única excepción: recurso `http://` local/mock para la demo de VULN-06. | Revisión de dependencias y manifiesto | F0/F3 | P0 |
+| **RN-01** | Arquitectura **cliente-servidor**: la app consume la API propia (Flask + PostgreSQL). La variante vulnerable solo se ejecuta en localhost o laboratorio. | Revisión de `server/` y de las URL por flavor | F0/F3 | P0 |
 | **RN-02** | Compilación sin Android Studio: JDK 17+, Android SDK Command Line Tools con `platforms;android-35` y `build-tools;35.0.0`, `ANDROID_HOME` configurado (o `local.properties`). Nota F0: `compileSdk=36` es necesario por Compose 1.11 / androidx.activity 1.13; `targetSdk` permanece en 35. | `java -version` + `./gradlew ...` | F0 | P0 |
 | **RN-03** | UI y modelo de dominio en **español**; identificadores técnicos consistentes. | Revisión de código | F0-F9 | P0 |
 | **RN-04** | Navegación completa y funcional por rol, con Compose Previews en cada pantalla y soporte opcional de Hot Reload en desktop. | Ejecución en dispositivo/@Preview | F2 | P0 |
-| **RN-05** | Mantenibilidad: dependencias hacia adentro (`ui → casos de uso → repositorios → BD`); reglas de seguridad centralizadas en `validation/` y `security/`, sin duplicación. | Detekt + revisión | F1-F5 | P0 |
+| **RN-05** | Mantenibilidad: dependencias hacia adentro (`ui → estado → cliente de API`, y en el servidor `rutas → seguridad → BD`); reglas de seguridad centralizadas. | Detekt + revisión | F1-F5 | P0 |
 | **RN-06** | Observabilidad segura: `AppLogger` no registra datos sensibles y es *no-op* en release; no se usan `Log.*`/`println` con credenciales. | Semgrep + `logcat` | F3/F5 | P0 |
-| **RN-07** | Portabilidad: `androidMain` obligatorio; `desktopMain` opcional (Compose Desktop + `JdbcSqliteDriver`) para inspección directa de la BD. | Compilación | F0 | P1 |
+| **RN-07** | Portabilidad: `androidMain` obligatorio; el target `jvm()` se usa solo para pruebas. | Compilación | F0 | P1 |
 | **RN-08** | Ambas apps comparten la lógica de `commonMain`; solo las capas de plataforma y los paquetes `vulnerable`/`segura` difieren. | Revisión de módulos | F0-F5 | P0 |
 
 ---
@@ -96,12 +96,12 @@ Nº de hallazgos por severidad antes/después · diferencias Semgrep/Detekt entr
 
 | ID | Requisito | Fase | Prioridad |
 | :--- | :--- | :--- | :--- |
-| **RD-01** | Esquema SQLite/SQLDelight con 4 tablas: `Usuario`, `Libro`, `Prestamo`, `Resena`, con `PRIMARY KEY AUTOINCREMENT`, `UNIQUE` en `username` e `isbn`, `FOREIGN KEY` y `CHECK` en `rol` y `estado`. | F1 | P0 |
-| **RD-02** | Consultas seguras parametrizadas en `Biblioteca.sq`: `loginSeguro`, `buscarLibrosSeguro`, `insertarPrestamo`, `prestamosPendientes`, `actualizarEstadoPrestamo`. | F1/F5 | P0 |
+| **RD-01** | Esquema PostgreSQL (`server/bibliosec_api/esquema.sql`) con 4 tablas: `usuario`, `libro`, `prestamo`, `resena`, con claves primarias, `UNIQUE` en `username` e `isbn`, `FOREIGN KEY` y `CHECK` en `rol` y `estado`. | F1 | P0 |
+| **RD-02** | En la variante segura todas las consultas del servidor usan parámetros (`psycopg`). | F1/F5 | P0 |
 | **RD-03** | Seed obligatorio: usuarios `lector1/lector123` (LECTOR, `E2024001`), `lector2/lector456`, `biblio1/admin123` (BIBLIOTECARIO); ≥12 libros, de los cuales ≥3 con `restringido = 1` ("Manual interno de adquisiciones", "Archivo histórico reservado", "Tesis embargada"); ≥2 préstamos y ≥2 reseñas. | F1 | P0 |
 | **RD-04** | Contraseñas sembradas en **texto plano** en la variante vulnerable y **hasheadas con salt** en la segura. | F1/F3/F5 | P0 |
-| **RD-05** | Integridad referencial y validación en BD como última línea (`CHECK` de `estado`, `CHECK` de `rol`, FK a `Libro`/`Usuario`). | F1 | P0 |
-| **RD-06** | La BD se crea y siembra automáticamente al primer arranque; el archivo es local (`biblioteca.db`). | F1 | P0 |
+| **RD-05** | Integridad referencial y validación en BD como última línea (`CHECK` de `estado` y `rol`, FK a `libro`/`usuario`). | F1 | P0 |
+| **RD-06** | La API crea las tablas y siembra los datos al arrancar si la base está vacía; cada modo usa su propia base. | F1 | P0 |
 
 ---
 
@@ -113,8 +113,8 @@ Nº de hallazgos por severidad antes/después · diferencias Semgrep/Detekt entr
 | **RT-02** | `HtmlSanitizerTest` | `<script>`, `<img onerror>`, comillas simples/dobles, `&` previo, cadena vacía, Unicode | F6 | P0 |
 | **RT-03** | `PasswordHasherTest` | hash ≠ texto plano, salts distintos para igual clave, verify OK/KO, formato `iter:saltB64:hashB64` | F6 | P0 |
 | **RT-04** | `AccessPolicyTest` | cada combinación `Rol × Accion` (`BUSCAR`, `SOLICITAR_PRESTAMO`, `VER_ADMIN`, `APROBAR_PRESTAMO`, `REGISTRAR_LIBRO`, `MARCAR_DEVOLUCION`, `VER_RESTRINGIDOS`) | F6 | P0 |
-| **RT-05** | `SqlInjectionTest` (BD en memoria / JDBC desktop) | payloads `' OR '1'='1`, `' --`, `%' OR restringido=1 --` contra repositorios **seguros**: sin elevación ni fuga | F6 | P0 |
-| **RT-06** | Ejecución y cobertura | `./gradlew allTests` en verde; cobertura ≥80 % en `validation/` y `security/` | F6 | P0 |
+| **RT-05** | Pruebas de inyección del servidor contra PostgreSQL real | payloads `' OR '1'='1`, `' --`, `%' OR restringido=1 --` sobre la API **segura**: sin elevación ni fuga | F6 | P0 |
+| **RT-06** | Ejecución y cobertura | `./gradlew allTests` y `python -m pytest` en verde; cobertura ≥80 % en `validation/` y `security/` | F6 | P0 |
 | **RT-07** | Re-test manual por VULN | Los mismos payloads de explotación ejecutados sobre la app segura, con evidencia | F8 | P0 |
 
 ---
@@ -123,7 +123,7 @@ Nº de hallazgos por severidad antes/después · diferencias Semgrep/Detekt entr
 
 | ID | Requisito | Fase | Prioridad |
 | :--- | :--- | :--- | :--- |
-| **RC-01** | Workflow `.github/workflows/devsecops.yml` con `push` a `main`, `feature/lab-vulnerabilidades` y `feature/lab-fix-vulnerabilidades`, y `pull_request`; jobs `sast`, `detekt-and-tests`, `build`. | F7 | P0 |
+| **RC-01** | Workflow `.github/workflows/devsecops.yml` con `push` a `main`, `feature/lab-hibrido`, `feature/lab-vulnerabilidades` y `feature/lab-fix-vulnerabilidades`, y `pull_request`; jobs `sast`, `detekt-and-tests`, `servidor`, `build`. | F7 | P0 |
 | **RC-02** | SAST: Semgrep con `p/kotlin` y `.semgrep/biblio-rules.yml`, salida SARIF como artefacto. En `feature/lab-vulnerabilidades`, `continue-on-error` conserva el reporte con hallazgos (`p/android` descartado por 404 en F4). | F7 | P0 |
 | **RC-03** | Detekt (`config/detekt/detekt.yml`), `./gradlew detekt allTests jacocoJvmTestReport` con reportes como artefacto. | F7 | P0 |
 | **RC-04** | Build de `assembleVulnerableDebug assembleSeguraDebug assembleSeguraRelease` y publicación de los APK como artefacto descargable. | F7 | P0 |

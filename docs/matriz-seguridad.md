@@ -6,9 +6,11 @@
 
 ## 1. Inventario de activos
 
+> ⚠️ **14/12/2026:** la app consume ahora una API (Flask + PostgreSQL). La columna de evidencia, el estado ✅ y el riesgo residual provienen de la versión con BD local y deben confirmarse sobre la versión actual.
+
 | ID | Activo | Tipo | Valor C/I/D |
 | :--- | :--- | :--- | :--- |
-| A1 | Base de datos SQLite local (`biblioteca.db`) | Datos | Alta / Alta / Media |
+| A1 | Base de datos PostgreSQL del servidor | Datos | Alta / Alta / Media |
 | A2 | Credenciales de usuarios (contraseñas) | Datos | Alta / Alta / Media |
 | A3 | Sesión del usuario (token / preferencias) | Datos | Alta / Alta / Baja |
 | A4 | Catálogo de libros restringidos | Información | Alta / Media / Baja |
@@ -25,15 +27,15 @@ Clasificación: **Bajo 1-6 · Medio 7-14 · Alto 15-25**. `P×I` es el riesgo in
 
 | # | Activo | Amenaza (STRIDE) | Vulnerabilidad (CWE / OWASP Mobile) | P | I | Riesgo | Control / Mitigación | Contingencia | Responsable | P×I residual | Estado | Evidencia |
 | :-: | :--- | :--- | :--- | :-: | :-: | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | A1/A2 SQLite, credenciales | Spoofing, Elevation of Privilege | **SQLi en login** (CWE-89; M4/M7) · VULN-01 | 5 | 5 | **25 Alto** | Consultas parametrizadas (`WHERE username = ?`) + verificación de hash en código; error genérico; límite de intentos | Invalidar sesiones, restaurar BD desde copia, forzar cambio de contraseñas, parche inmediato | Por asignar | 5 Bajo | ✅ | [`evidencias/VULN-01/`](evidencias/VULN-01/evidencia.md) |
-| 2 | A4 Libros restringidos | Information Disclosure | **SQLi en buscador** (CWE-89): `%' OR restringido=1 --` · VULN-02 | 4 | 4 | **16 Alto** | Query parametrizada + filtro `restringido = 0` por rol en repositorio; longitud ≤ 60 | Auditar accesos, rotar/reclasificar libros expuestos, parche | Por asignar | 4 Bajo | ✅ | [`evidencias/VULN-02/`](evidencias/VULN-02/evidencia.md) |
+| 1 | A1/A2 PostgreSQL, credenciales | Spoofing, Elevation of Privilege | **SQLi en login** (CWE-89; M4/M7) · VULN-01 | 5 | 5 | **25 Alto** | Consultas parametrizadas (`WHERE username = ?`) + verificación de hash en código; error genérico; bloqueo tras 5 intentos y límite de peticiones | Invalidar sesiones, restaurar BD desde copia, forzar cambio de contraseñas, parche inmediato | Por asignar | 5 Bajo | ✅ | [`evidencias/VULN-01/`](evidencias/VULN-01/evidencia.md) |
+| 2 | A4 Libros restringidos | Information Disclosure | **SQLi en buscador** (CWE-89): `%' OR restringido=1 --` · VULN-02 | 4 | 4 | **16 Alto** | Query parametrizada + filtro de restringidos según el rol leído de la BD; longitud máxima | Auditar accesos, rotar/reclasificar libros expuestos, parche | Por asignar | 4 Bajo | ✅ | [`evidencias/VULN-02/`](evidencias/VULN-02/evidencia.md) |
 | 3 | A7 `WebView` | Tampering, Information Disclosure | **XSS** en comprobante y reseñas (CWE-79) · VULN-03 | 4 | 4 | **16 Alto** | `HtmlSanitizer.escape()` + `javaScriptEnabled=false` + CSP `default-src 'none'` | Purgar registros contaminados, eliminar reseñas maliciosas, parche | Por asignar | 4 Bajo | ✅ | [`evidencias/VULN-03/`](evidencias/VULN-03/evidencia.md) |
-| 4 | A5 Préstamos | Tampering, Denial of Service | **Input Validation** deficiente (CWE-20) · VULN-04 | 5 | 3 | **15 Alto** | Validadores allowlist/rangos en `commonMain` + validación duplicada en casos de uso y repositorio + tests (sin `CHECK` en BD para no romper la demo vulnerable) | Revertir registros inválidos, reglas de integridad en BD | Por asignar | 6 Bajo | ✅ | [`evidencias/VULN-04/`](evidencias/VULN-04/evidencia.md) |
+| 4 | A5 Préstamos | Tampering, Denial of Service | **Input Validation** deficiente (CWE-20) · VULN-04 | 5 | 3 | **15 Alto** | Validadores allowlist/rangos en `commonMain` + validación repetida en la API + tests; máximo 3 préstamos activos | Revertir registros inválidos, reglas de integridad en BD | Por asignar | 6 Bajo | ✅ | [`evidencias/VULN-04/`](evidencias/VULN-04/evidencia.md) |
 | 5 | A2/A3 Credenciales y sesión | Information Disclosure | **Almacenamiento inseguro** (CWE-256/312; M9) · VULN-05 | 4 | 5 | **20 Alto** | PBKDF2/SHA-256 + salt; `EncryptedSharedPreferences` (Keystore) | Forzar reset masivo de contraseñas y cierre de sesiones | Por asignar | 5 Bajo | ✅ | [`evidencias/VULN-05/`](evidencias/VULN-05/evidencia.md) |
 | 6 | A1 Comunicaciones | Information Disclosure (MitM) | **Cleartext traffic** (CWE-319; M5) · VULN-06 | 2 | 3 | **6 Bajo** | `usesCleartextTraffic="false"` + `network_security_config` restrictiva | Bloquear dominios, rotar secretos expuestos | Por asignar | 3 Bajo | ✅ | [`evidencias/VULN-06/`](evidencias/VULN-06/evidencia.md) |
 | 7 | A1/A3 Datos locales y logs | Information Disclosure | **Backup habilitado + logs sensibles** (CWE-532/921; M9) · VULN-07 | 4 | 4 | **16 Alto** | `allowBackup="false"` + `dataExtractionRules` + eliminar logs en release (`AppLogger`) | Revocar credenciales filtradas, depurar logs | Por asignar | 4 Bajo | ✅ | [`evidencias/VULN-07/`](evidencias/VULN-07/evidencia.md) |
 | 8 | A8 `.apk` | Information Disclosure, Tampering | **Ingeniería inversa** sin ofuscación (CWE-693; M7) · VULN-08 | 4 | 3 | **12 Medio** | R8/ProGuard (`isMinifyEnabled`, `isShrinkResources`) | Rotar constantes/claves expuestas y republicar build | Por asignar | 6 Bajo | ✅ | [`evidencias/VULN-08/`](evidencias/VULN-08/evidencia.md) |
-| 9 | A6 Panel admin | Elevation of Privilege | **Control de acceso roto** (CWE-862/285; M3) · VULN-09 *(bonus)* | 4 | 5 | **20 Alto** | `AccessPolicy` + RBAC en UI **y** repositorio/casos de uso; rol leído de BD | Auditar acciones administrativas, revertir aprobaciones indebidas | Por asignar | 5 Bajo | ✅ | [`evidencias/VULN-09/`](evidencias/VULN-09/evidencia.md) |
+| 9 | A6 Panel admin | Elevation of Privilege | **Control de acceso roto** (CWE-862/285; M3) · VULN-09 *(bonus)* | 4 | 5 | **20 Alto** | `AccessPolicy` en la app y política de roles en la API; token verificado y rol leído de BD (BOLA/BFLA) | Auditar acciones administrativas, revertir aprobaciones indebidas | Por asignar | 5 Bajo | ✅ | [`evidencias/VULN-09/`](evidencias/VULN-09/evidencia.md) |
 
 ## 3. Resultados SAST/DAST de F4
 

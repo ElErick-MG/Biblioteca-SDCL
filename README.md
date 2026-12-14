@@ -1,6 +1,6 @@
 # BiblioSec
 
-Sistema de biblioteca móvil con laboratorio de vulnerabilidades (versión **vulnerable** vs. versión **segura**), desarrollado con **Kotlin Multiplatform + Compose Multiplatform + SQLDelight**, 100 % local y sin Android Studio.
+Sistema de biblioteca móvil con laboratorio de vulnerabilidades (versión **vulnerable** vs. versión **segura**), con una app en **Kotlin Multiplatform + Compose Multiplatform** y una API en **Python + Flask + PostgreSQL** ([`server/`](server/README.md)). Sin Android Studio.
 
 > Asignatura: **Desarrollo de Software Seguro**.
 > Especificación maestra: `.docs/sistemaBiblioteca.md` (no versionada).
@@ -18,10 +18,10 @@ Sistema de biblioteca móvil con laboratorio de vulnerabilidades (versión **vul
 | F3. Implementación vulnerable | ✅ Completada (payloads verificados; evidencia gráfica en F4) |
 | F4. Matriz y pentesting | ✅ Completada (matriz + 8/9 evidencias + Semgrep/Detekt + MobSF 50→60; `jadx` pendiente) |
 | F5. Implementación segura | ✅ Completada y verificada (01/12/2026) |
-| F6. Pruebas | ✅ Completada y verificada (01/12/2026; 49 tests JVM, 100 % líneas) |
+| F6. Pruebas | ✅ Completada (hoy: 42 tests JVM, 179 del servidor, 94,5 % líneas) |
 | F7. CI/CD | ✅ Completada y verificada (run verde en fix + SAST rojo en vulnerable) |
-| F8. Re-test y reportes | ✅ Completada (MobSF 49→57→69, jadx comparativo y riesgo residual) |
-| F9. Informe y defensa | ⬜ Pendiente — siguiente paso |
+| F8. Re-test y reportes | 🟨 Hecho sobre la versión con BD local; repetir sobre la versión con API |
+| F9. Informe y defensa | 🟨 En curso: informe actualizado; faltan PDF y ensayo |
 
 El avance detallado (matriz, entregables, evidencias y métricas) se lleva en [`docs/SeguimientoEntregables.md`](docs/SeguimientoEntregables.md).
 
@@ -40,6 +40,20 @@ Instalación rápida del SDK si hace falta:
 sdkmanager --licenses
 sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 ```
+
+---
+
+## Servidor
+
+La app necesita la API levantada. En Windows, sin Docker:
+
+```powershell
+cd server
+.\run-local.ps1 up      # PostgreSQL + API segura (8080) + API vulnerable (8081), solo localhost
+.\run-local.ps1 down
+```
+
+Requisitos, Docker Compose y rutas: [`server/README.md`](server/README.md).
 
 ---
 
@@ -76,9 +90,9 @@ Pruebas y análisis estático (fases F6/F7):
 
 Workflow: [`.github/workflows/devsecops.yml`](.github/workflows/devsecops.yml). Usa **los nombres reales de ramas** del repositorio (verificados con `git branch -a`): `main`, `feature/lab-vulnerabilidades` y `feature/lab-fix-vulnerabilidades`. No existe una rama `lab-vulnerable`.
 
-- En `feature/lab-vulnerabilidades`: Semgrep escanea todo y se espera el pipeline en **rojo** (7 hallazgos reproducidos localmente; `continue-on-error` conserva el reporte).
-- En `main` y `feature/lab-fix-vulnerabilidades`: Semgrep excluye los directorios `vulnerable` y se espera **verde** (0 hallazgos reproducidos localmente).
-- Todos los pushes/PRs ejecutan `detekt`, `allTests`, `jacocoJvmTestReport` y ensamblan los APK, publicados como artefactos.
+- En `feature/lab-vulnerabilidades`: se escanea todo; los hallazgos esperados quedan como reporte.
+- En `main`, `feature/lab-hibrido` y `feature/lab-fix-vulnerabilidades`: se excluyen las carpetas `vulnerable` y se espera **verde**.
+- Todos los pushes/PRs ejecutan `detekt`, `allTests`, `jacocoJvmTestReport` y las pruebas y SAST del servidor; si pasan, se publican los APK.
 
 Detalle y alcance de la verificación: [`docs/evidencias/F7-pipeline.md`](docs/evidencias/F7-pipeline.md).
 
@@ -106,7 +120,6 @@ Definidas en `gradle/libs.versions.toml`:
 | Kotlin | 2.4.10 |
 | Android Gradle Plugin | 9.0.1 |
 | Compose Multiplatform | 1.11.1 |
-| SQLDelight | 2.4.1 |
 | androidx.activity | 1.13.0 |
 | androidx.security.crypto | 1.1.0-alpha06 |
 

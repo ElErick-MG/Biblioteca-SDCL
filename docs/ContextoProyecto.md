@@ -1,7 +1,7 @@
 # Contexto del Proyecto — BiblioSec
 
 > **Propósito de este archivo:** responder *qué proyecto es este y dónde estamos parados* para que un agente de IA pueda retomar el trabajo sin reconstruir el contexto desde cero.
-> **Estado verificado:** 01/12/2026 (F0…F8 completadas; F9 en curso: fuente IEEE LaTeX lista, PDF y ensayo pendientes).
+> **Estado verificado:** 14/12/2026 (arquitectura con API; F8 por repetir sobre esta versión; F9 en curso).
 > **Reglas de trabajo:** ver [`../AGENTS.md`](../AGENTS.md).
 
 ---
@@ -15,7 +15,7 @@
 | Naturaleza | Sistema de biblioteca móvil **con laboratorio de vulnerabilidades**: versión *vulnerable* vs. versión *segura* de la misma app |
 | Objetivo general | Diseñar, desarrollar, auditar y asegurar una aplicación de biblioteca integrando seguridad en todo el SDLC (DevSecOps), análisis de riesgos, pentesting controlado y CI/CD |
 | Dominio | Biblioteca universitaria: **lectores** buscan libros y solicitan préstamos; el **bibliotecario** aprueba/rechaza, registra libros y marca devoluciones |
-| Stack | Kotlin Multiplatform + Compose Multiplatform + SQLDelight + SQLite; **100 % local, sin backend externo, sin Android Studio** |
+| Stack | Kotlin Multiplatform + Compose Multiplatform; API Python + Flask + PostgreSQL; **sin Android Studio** |
 | IDE / entorno | Google Antigravity o VS Code + JDK 17+ + Android SDK Command Line Tools |
 | Repositorio | GitHub con ramas reales `feature/lab-vulnerabilidades` (hallazgos), `feature/lab-fix-vulnerabilidades` (parches) y `main` (pipeline en verde) |
 
@@ -38,7 +38,8 @@ Contenido real verificado en la raíz:
 Biblioteca-SDCL/
 ├── .docs/                 # documentación personal (IGNORADA por Git)
 ├── docs/                  # entregables versionados (onboarding + seguimiento)
-├── composeApp/            # módulo KMP: commonMain + androidMain, flavors, SQLDelight
+├── composeApp/            # módulo KMP: commonMain + androidMain, flavors, cliente de la API
+├── server/                # API Flask + PostgreSQL (modos segura y vulnerable)
 ├── gradle/                # wrapper + libs.versions.toml
 ├── gradlew / gradlew.bat
 ├── .gitignore / gradle.properties / local.properties (ignorado)
@@ -68,9 +69,11 @@ Biblioteca-SDCL/
 
 **F8 verificada (01/12/2026):** re-test manual confirmado por el usuario (ataques corregidos en la app segura); MobSF re-scan con puntajes **49** (vulnerable debug) → **57** (segura debug) → **69** (segura release con R8); `jadx 1.5.7` exportó 8 333 fuentes del vulnerable y 2 975 del segura release (paquete `vulnerable` eliminado, clases ofuscadas), comprimidas en `out_vuln.zip`/`out_segura.zip`. Riesgo residual completado (3–6 Bajo). Evidencia en `docs/evidencias/F8-retest.md`.
 
-**No existe todavía:** informe IEEE, presentación y ensayo con `scrcpy` (F9).
+**Cambio a cliente-servidor (diciembre 2026):** por pedido del docente se añadió una API en Python + Flask + PostgreSQL (`server/`) y se eliminó la base local SQLDelight de la app. Verificado el 14/12/2026: 179 tests del servidor, 42 JVM y 14 por variante Android; cobertura 94,5 % líneas y 91,0 % ramas; GitHub Actions en verde en `feature/lab-hibrido` (commit `44bd6ac`). Las verificaciones F0–F8 descritas arriba corresponden a la versión anterior.
 
-**Conclusión:** F8 completada; el siguiente paso es **F9 (informe y defensa)**.
+**Hecho sin dispositivo (14/12/2026):** evidencia de ataques a la API (`docs/evidencias/api/`), `jadx` sobre las APK nuevas (`docs/evidencias/VULN-08/api/`), Detekt 15 → 8 avisos y `render.yaml` para publicar la API segura.
+
+**Pendiente:** desplegar en Render (requiere la cuenta del usuario); repetir en dispositivo las evidencias de la app, el re-test manual y MobSF; generar el PDF del informe; ensayar la demo; llevar el trabajo a `main`.
 
 > Distinción importante: `.docs/` (ignorado, especificación de entrada) ≠ `docs/` (versionado, entregables del proyecto).
 
@@ -105,8 +108,8 @@ Biblioteca-SDCL/
 | F5 | Implementación segura y controles | ✅ COMPLETADA y verificada (01/12/2026) — 42 tests, R8 release y manifiesto seguro verificados |
 | F6 | Pruebas automatizadas | ✅ COMPLETADA y verificada (01/12/2026) — 50 tests JVM + 14 Android/variante, cobertura 100 % líneas / 93,7 % ramas |
 | F7 | CI/CD (GitHub Actions) | ✅ COMPLETADA y verificada (01/12/2026) — run fix `success` + APK; SAST vulnerable `failure` |
-| F8 | Re-test, reportes y métricas | ✅ COMPLETADA y verificada (01/12/2026) — re-test manual, MobSF 49→57→69, jadx y riesgo residual |
-| F9 | Informe IEEE, presentación y defensa | 🟨 EN CURSO — `informe.tex` con IEEEtran listo; falta compilar PDF y ensayar la demo |
+| F8 | Re-test, reportes y métricas | 🟨 Hecho en la versión con BD local (01/12/2026); falta repetir sobre la versión con API |
+| F9 | Informe IEEE, presentación y defensa | 🟨 EN CURSO — `informe.tex` actualizado a la API; falta compilar PDF y ensayar la demo |
 
 ---
 
@@ -121,7 +124,7 @@ Biblioteca-SDCL/
 | **M3. Solicitud de préstamo** | Formulario con días, código de estudiante y observación | Input validation deficiente |
 | **M4. Comprobante y reseñas** | Ticket digital en `WebView` y reseñas de libros | XSS |
 | **M5. Panel del bibliotecario** | Aprobación, alta de libros y devoluciones | RBAC roto, exposición de datos |
-| **BD local** | SQLite + SQLDelight | Almacenamiento inseguro, backup, ingeniería inversa |
+| **BD del servidor** | PostgreSQL | Almacenamiento inseguro, ingeniería inversa del APK |
 
 ### Historias de usuario mínimas
 
@@ -179,8 +182,8 @@ Las 7 vulnerabilidades exigidas por la guía se cubren con VULN-01 a VULN-08 (SQ
 | :--- | :--- |
 | **Flavor** | Variante de build (`vulnerable` / `segura`) con distinto `applicationIdSuffix`: permite instalar ambas apps a la vez |
 | **Product flavors vs. build types** | Se usan *product flavors* en la dimensión `modo` en lugar de build types para poder diferenciar también el `AndroidManifest` |
-| **ServiceLocator** | Punto de composición en `commonMain/di` que elige repositorios según `SECURE_MODE` |
-| **Expect/actual** | Mecanismo KMP para declarar en `commonMain` (`PasswordHasher`, `SessionStore`, `DriverFactory`) e implementar en `androidMain` |
+| **ServiceLocator** | Punto de composición en `commonMain/di` que elige el cliente de la API según `SECURE_MODE` |
+| **Expect/actual** | Mecanismo KMP para declarar en `commonMain` (`PasswordHasher`, `SessionStore`) e implementar por plataforma |
 | **VULN-n** | Identificador de vulnerabilidad; también etiqueta del comentario en el código y del folder de evidencias |
 | **Re-test** | Repetir el mismo payload sobre la versión segura y verificar que falla |
 | **Matriz** | Tabla con trazabilidad Activo → Amenaza (STRIDE) → Vulnerabilidad (CWE/OWASP) → P×I → Control → Contingencia → Evidencia |
@@ -196,4 +199,4 @@ F9 está en curso: `docs/informe-ieee/informe.tex` ya contiene el informe IEEE c
 2. Ensayar el guion de 12 pasos del apéndice en dispositivo propio con `scrcpy` y ambas apps instaladas.
 3. Preparar la presentación solo si el docente la pide como archivo independiente.
 
-No se hicieron commit ni push de F9, según la instrucción recibida.
+Antes de cerrar F9 hay que repetir las mediciones marcadas con † en el informe.
