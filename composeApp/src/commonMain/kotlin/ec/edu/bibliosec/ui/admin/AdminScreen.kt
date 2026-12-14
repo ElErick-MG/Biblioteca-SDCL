@@ -14,6 +14,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -36,7 +37,7 @@ fun AdminScreen(
     onVolver: () -> Unit,
     error: String = "",
 ) {
-    val pestaña = remember { mutableStateOf(0) }
+    val pestana = remember { mutableStateOf(0) }
 
     Column(modifier = Modifier.padding(16.dp)) {
         Text("Panel del bibliotecario", style = MaterialTheme.typography.headlineSmall)
@@ -45,12 +46,12 @@ fun AdminScreen(
             Text(error, color = MaterialTheme.colorScheme.error)
         }
         Row {
-            Button(onClick = { pestaña.value = 0 }) { Text("Pendientes") }
-            Button(onClick = { pestaña.value = 1 }) { Text("Libros") }
-            Button(onClick = { pestaña.value = 2 }) { Text("Devoluciones") }
+            Button(onClick = { pestana.value = 0 }) { Text("Pendientes") }
+            Button(onClick = { pestana.value = 1 }) { Text("Libros") }
+            Button(onClick = { pestana.value = 2 }) { Text("Devoluciones") }
         }
 
-        when (pestaña.value) {
+        when (pestana.value) {
             0 -> LazyColumn {
                 items(pendientes, key = { it.id }) { prestamo ->
                     Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
@@ -75,7 +76,10 @@ fun AdminScreen(
                             modifier = Modifier.fillMaxWidth().padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(titulos[prestamo.libroId] ?: "Libro ${prestamo.libroId}", modifier = Modifier.weight(1f))
+                            Text(
+                                titulos[prestamo.libroId] ?: "Libro ${prestamo.libroId}",
+                                modifier = Modifier.weight(1f),
+                            )
                             Button(onClick = { onDevolver(prestamo.id) }) { Text("Marcar devuelto") }
                         }
                     }
@@ -98,11 +102,11 @@ private fun LibrosTab(
     val restringido = remember { mutableStateOf(false) }
 
     Column {
-        OutlinedTextField(value = isbn.value, onValueChange = { isbn.value = it }, label = { Text("ISBN") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(value = titulo.value, onValueChange = { titulo.value = it }, label = { Text("Título") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(value = autor.value, onValueChange = { autor.value = it }, label = { Text("Autor") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(value = categoria.value, onValueChange = { categoria.value = it }, label = { Text("Categoría") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(value = copias.value, onValueChange = { copias.value = it }, label = { Text("Copias") }, modifier = Modifier.fillMaxWidth())
+        CampoTexto("ISBN", isbn)
+        CampoTexto("Título", titulo)
+        CampoTexto("Autor", autor)
+        CampoTexto("Categoría", categoria)
+        CampoTexto("Copias", copias)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(checked = restringido.value, onCheckedChange = { restringido.value = it })
             Text("Restringido / uso interno")
@@ -129,4 +133,14 @@ private fun LibrosTab(
 @Composable
 private fun AdminPreview() {
     AdminScreen(emptyList(), emptyList(), emptyList(), emptyMap(), {}, {}, {}, { _, _, _, _, _, _ -> }, {})
+}
+
+@Composable
+private fun CampoTexto(etiqueta: String, estado: MutableState<String>) {
+    OutlinedTextField(
+        value = estado.value,
+        onValueChange = { estado.value = it },
+        label = { Text(etiqueta) },
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
