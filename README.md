@@ -5,6 +5,7 @@ Sistema de biblioteca móvil con laboratorio de vulnerabilidades (versión **vul
 > Asignatura: **Desarrollo de Software Seguro**.
 > Especificación maestra: `.docs/sistemaBiblioteca.md` (no versionada).
 > Onboarding para agentes: [`AGENTS.md`](AGENTS.md) y [`docs/`](docs/).
+> **¿Quieres levantarlo en tu PC?** Sigue la [guía para replicar](docs/GuiaReplicar.md).
 
 ---
 
