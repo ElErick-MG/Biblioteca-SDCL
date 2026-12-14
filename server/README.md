@@ -94,6 +94,22 @@ Decisiones de seguridad:
 
 Para empezar de cero (borra los datos): `docker compose down -v`.
 
+## Despliegue en Render (solo la API segura)
+
+Sirve para que la APK segura *release* funcione en cualquier teléfono, sin la PC encendida. La API vulnerable **nunca** se publica.
+
+1. **Base de datos PostgreSQL** en la nube: una base de Render o de otro proveedor (por ejemplo Aiven). Copiar su URL de conexión con TLS, que suele terminar en `?sslmode=require`. Revisar el límite del plan gratuito del proveedor (algunos borran la base tras un tiempo).
+2. En Render: **New → Blueprint**, elegir este repositorio y la rama. Render lee `render.yaml` de la raíz y crea el servicio `bibliosec-api` con `MODO=segura`, `DETRAS_DE_PROXY=1` y un `JWT_SECRET` aleatorio.
+3. Pegar la URL de la base en la variable `DATABASE_URL` cuando Render la pida. Al arrancar, la API crea las tablas y siembra los datos.
+4. Comprobar: `curl https://<servicio>.onrender.com/health` debe responder `{"estado":"ok","modo":"segura"}`. En el plan gratuito, la primera petición tras un rato sin uso tarda en responder.
+5. Compilar la APK segura apuntando a esa URL:
+   ```bash
+   ./gradlew assembleSeguraRelease -Pbibliosec.apiUrl.segura=https://<servicio>.onrender.com
+   ```
+   O dejar la URL en `bibliosec.apiUrl.segura` de `gradle.properties`. La compilación rechaza cualquier URL que no sea `https`.
+
+`autoDeploy` está desactivado: cada despliegue se lanza a mano desde el panel de Render.
+
 ## Tests y SAST
 
 ```bash

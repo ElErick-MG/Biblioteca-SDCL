@@ -1,0 +1,25 @@
+# Blueprint de Render: SOLO la API segura.
+# La API vulnerable nunca se publica en internet (regla del laboratorio).
+# Guía: server/README.md, sección "Despliegue en Render".
+services:
+  - type: web
+    name: bibliosec-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./server/Dockerfile
+    dockerContext: ./server
+    healthCheckPath: /health
+    autoDeploy: false
+    buildFilter:
+      paths:
+        - server/**
+    envVars:
+      - key: MODO
+        value: segura
+      - key: DETRAS_DE_PROXY
+        value: "1"
+      - key: JWT_SECRET
+        generateValue: true
+      # URL de PostgreSQL con TLS (por ejemplo ...?sslmode=require). Se escribe en el panel de Render.
+      - key: DATABASE_URL
+        sync: false
