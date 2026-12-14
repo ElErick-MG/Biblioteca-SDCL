@@ -6,6 +6,8 @@ services:
     name: bibliosec-api
     runtime: docker
     plan: free
+    # Misma región que la base bibliosec-db, para usar su URL interna.
+    region: virginia
     dockerfilePath: ./server/Dockerfile
     dockerContext: ./server
     healthCheckPath: /health
