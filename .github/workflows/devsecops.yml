@@ -1,12 +1,13 @@
 name: DevSecOps
 
 # Ramas reales del repositorio (verificadas con `git branch -a`):
-#   main · feature/lab-vulnerabilidades · feature/lab-fix-vulnerabilidades
+#   main · feature/lab-hibrido · feature/lab-vulnerabilidades · feature/lab-fix-vulnerabilidades
 # No existe una rama llamada `lab-vulnerable`: se usa el nombre real del laboratorio.
 on:
   push:
     branches:
       - main
+      - feature/lab-hibrido
       - feature/lab-vulnerabilidades
       - feature/lab-fix-vulnerabilidades
   pull_request:
@@ -96,9 +97,66 @@ jobs:
             **/build/reports/**
             **/build/test-results/**
 
+  servidor:
+    name: Servidor (Bandit, Semgrep y pytest)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          # Base desechable del runner: solo existe mientras dura el job.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Instalar dependencias
+        run: pip install -r requirements-dev.txt
+
+      - name: Pruebas del servidor
+        env:
+          TEST_PG_URL: postgresql://postgres@localhost:5432
+        run: pytest
+
+      # Mismo criterio que el SAST de Kotlin: todo en el laboratorio, sin `vulnerable` en el resto.
+      - name: Bandit
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          if [ "$RAMA_OBJETIVO" = "$RAMA_LAB" ]; then
+            bandit -r bibliosec_api || echo "::warning::Hallazgos esperados en la rama vulnerable"
+          else
+            bandit -r bibliosec_api -x bibliosec_api/vulnerable
+          fi
+
+      - name: Semgrep sobre Python
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          pipx install semgrep
+          if [ "$RAMA_OBJETIVO" = "$RAMA_LAB" ]; then
+            semgrep scan --config p/python --config p/flask --error bibliosec_api \
+              || echo "::warning::Hallazgos esperados en la rama vulnerable"
+          else
+            semgrep scan --config p/python --config p/flask --exclude vulnerable --error bibliosec_api
+          fi
+
   build:
     name: APK (vulnerable + segura)
-    needs: [sast, detekt-and-tests]
+    needs: [sast, detekt-and-tests, servidor]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
