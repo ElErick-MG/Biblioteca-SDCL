@@ -106,7 +106,7 @@ Product flavors en la dimensión `modo` (no build types), para tener distinto `a
 | :--- | :--- | :--- |
 | `vulnerable` | `http://10.0.2.2:8081` | Solo hosts locales |
 | `segura` debug | `http://10.0.2.2:8080` | HTTPS, o HTTP solo local |
-| `segura` release | `https://bibliosec-api.invalid` (configurar `bibliosec.apiUrl.segura`) | HTTPS obligatorio |
+| `segura` release | `https://bibliosec-api.onrender.com` (Render) | HTTPS obligatorio |
 
 `release` activa R8 (`isMinifyEnabled`, `isShrinkResources`) como mitigación de VULN-08.
 
@@ -179,4 +179,5 @@ Cobertura de `validation/` y `security/`: 94,5 % de líneas y 91,0 % de ramas.
 ## 11. Pendiente
 
 - Repetir en dispositivo las evidencias de la app, el re-test manual y MobSF sobre la versión cliente-servidor (`jadx` ya se repitió: `docs/evidencias/VULN-08/api/`).
-- Desplegar la API segura en Render (`render.yaml`, guía en `server/README.md`) y compilar la APK release con su URL.
+- La base gratuita de Render (`bibliosec-db`) caduca el 13/01/2027: recrearla antes de la defensa y actualizar `DATABASE_URL` del servicio.
+- Firmar la APK segura release para poder instalarla (hoy se genera sin firmar).

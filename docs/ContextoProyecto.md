@@ -73,7 +73,9 @@ Biblioteca-SDCL/
 
 **Hecho sin dispositivo (14/12/2026):** evidencia de ataques a la API (`docs/evidencias/api/`), `jadx` sobre las APK nuevas (`docs/evidencias/VULN-08/api/`), Detekt 15 → 8 avisos y `render.yaml` para publicar la API segura.
 
-**Pendiente:** desplegar en Render (requiere la cuenta del usuario); repetir en dispositivo las evidencias de la app, el re-test manual y MobSF; generar el PDF del informe; ensayar la demo; llevar el trabajo a `main`.
+**Render (14/12/2026):** API segura publicada en https://bibliosec-api.onrender.com (servicio `bibliosec-api` y base `bibliosec-db`, plan gratuito, región Virginia). Comprobado: `/health` responde `modo: segura`, `/libros` sin token da 401, cabeceras CSP y `nosniff`, HTTP redirige a HTTPS. La base gratuita caduca el 13/01/2027.
+
+**Pendiente:** recrear la base de Render antes de la defensa; firmar la APK release; repetir en dispositivo las evidencias de la app, el re-test manual y MobSF; generar el PDF del informe; ensayar la demo; llevar el trabajo a `main`.
 
 > Distinción importante: `.docs/` (ignorado, especificación de entrada) ≠ `docs/` (versionado, entregables del proyecto).
 
