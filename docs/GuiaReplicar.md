@@ -6,6 +6,37 @@ Pasos para que cualquier integrante del grupo levante el laboratorio en su PC, p
 
 ---
 
+## Camino corto (sin compilar)
+
+Para usar las dos apps sin instalar JDK ni Android SDK:
+
+1. **Levanta el servidor** (§3 y §4): clona el repositorio y luego
+   - en Windows: `cd server` y `.\run-local.ps1 up`;
+   - con Docker: `cd server`, `cp .env.example .env` (cambia los valores) y `docker compose up --build`.
+2. **Descarga platform-tools** (trae `adb`): https://developer.android.com/tools/releases/platform-tools. Descomprímelo y abre una terminal en esa carpeta (o agrégala al PATH).
+3. **Descarga las dos APK** del Release [v1.0-lab](https://github.com/ElErick-MG/Biblioteca-SDCL/releases/tag/v1.0-lab):
+   - [`BiblioSec-vulnerable.apk`](https://github.com/ElErick-MG/Biblioteca-SDCL/releases/download/v1.0-lab/BiblioSec-vulnerable.apk)
+   - [`BiblioSec-segura.apk`](https://github.com/ElErick-MG/Biblioteca-SDCL/releases/download/v1.0-lab/BiblioSec-segura.apk)
+4. **Conecta el teléfono** con *Depuración USB* activada (en Xiaomi, también «Instalar vía USB»; ver §5.4) o abre un emulador, e instala:
+
+   ```powershell
+   adb install -r BiblioSec-vulnerable.apk
+   adb install -r BiblioSec-segura.apk
+   ```
+
+5. **Redirige los puertos** para que el `127.0.0.1` del teléfono llegue a tu PC:
+
+   ```powershell
+   adb reverse tcp:8080 tcp:8080
+   adb reverse tcp:8081 tcp:8081
+   ```
+
+   `adb reverse` se pierde al desconectar el cable: repítelo si reconectas.
+
+Son APK **debug** que apuntan a `http://127.0.0.1:8080` (segura) y `http://127.0.0.1:8081` (vulnerable); sin `adb reverse` dicen que no hay conexión. Los usuarios de prueba están en §5.5.
+
+---
+
 ## 1. Qué hay en el proyecto
 
 | Parte | Carpeta | Qué es |
@@ -93,6 +124,8 @@ curl http://127.0.0.1:8080/health   # {"estado":"ok","modo":"segura"}
 curl http://127.0.0.1:8081/health   # {"estado":"ok","modo":"vulnerable"}
 ```
 
+En PowerShell escribe **`curl.exe`** (con `.exe`): `curl` a secas es un alias de `Invoke-WebRequest` y no acepta las mismas opciones.
+
 Los registros de las APIs quedan en `server/.local/` (Windows) o en `docker compose logs` (Docker).
 
 ---
@@ -127,7 +160,7 @@ APK generadas:
 - `composeApp/build/outputs/apk/vulnerable/debug/composeApp-vulnerable-debug.apk`
 - `composeApp/build/outputs/apk/segura/debug/composeApp-segura-debug.apk`
 
-**Sin compilar:** en GitHub, pestaña **Actions** → la última ejecución verde de `feature/lab-hibrido` → sección **Artifacts** → `apks`. Necesitas iniciar sesión en GitHub. Estas APK apuntan al emulador (`10.0.2.2`), así que **no sirven para teléfono por USB** (ver §5.4).
+**Sin compilar:** descarga las APK del Release [v1.0-lab](https://github.com/ElErick-MG/Biblioteca-SDCL/releases/tag/v1.0-lab) y sigue el «Camino corto» del inicio. (Los *Artifacts* `apks` de **Actions** apuntan al emulador, `10.0.2.2`, y no sirven para teléfono por USB.)
 
 ### 5.3 En un emulador
 
@@ -168,7 +201,15 @@ adb install -r composeApp/build/outputs/apk/segura/debug/composeApp-segura-debug
    adb install -r composeApp/build/outputs/apk/segura/debug/composeApp-segura-debug.apk
    ```
 
+   En **PowerShell**, en una sola línea y con comillas (si no, PowerShell parte los `-P...` en el punto):
+
+   ```powershell
+   .\gradlew.bat assembleVulnerableDebug assembleSeguraDebug "-Pbibliosec.apiUrl.seguraDebug=http://127.0.0.1:8080" "-Pbibliosec.apiUrl.vulnerable=http://127.0.0.1:8081"
+   ```
+
 `adb reverse` se pierde al desconectar el cable: repítelo si reconectas.
+
+> **Xiaomi / Redmi / POCO:** además de la *Depuración USB*, activa **«Instalar vía USB»** en *Opciones de desarrollador* (pide iniciar sesión con la cuenta Mi y a veces tener la SIM puesta). Sin eso, `adb install` falla con `INSTALL_FAILED_USER_RESTRICTED`.
 
 ### 5.5 Usuarios de prueba (solo laboratorio)
 
@@ -180,7 +221,9 @@ adb install -r composeApp/build/outputs/apk/segura/debug/composeApp-segura-debug
 
 ---
 
-## 6. La API segura en Render (sin montar nada)
+## 6. (Opcional) La API segura en Render y la firma de la release
+
+No hace falta para el laboratorio: el «Camino corto» y las §4–§5 funcionan solo con tu PC.
 
 La API **segura** está publicada en https://bibliosec-api.onrender.com, con su propia base de datos. La vulnerable no está en internet.
 
@@ -189,7 +232,7 @@ La API **segura** está publicada en https://bibliosec-api.onrender.com, con su 
 - La APK que la usa es la **segura release**: `./gradlew assembleSeguraRelease`. Se firma sola si existe `keystore.properties` (ver §6.1); sin ese archivo sale `...-release-unsigned.apk`, que no se instala pero sirve para `jadx`.
 - La cuenta de Render es de un integrante del grupo. Para publicar una copia propia, sigue «Despliegue en Render» en [`server/README.md`](../server/README.md).
 
-### 6.1 Firmar la APK release
+### 6.1 (Opcional) Firmar la APK release
 
 La clave **no** está en el repo (`.gitignore` excluye `keystore.properties`, `*.jks` y `*.keystore`). Cada equipo crea la suya una vez:
 

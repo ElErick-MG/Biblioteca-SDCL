@@ -16,6 +16,9 @@ captures/
 *.apk
 *.aab
 
+# APK listas para el GitHub Release (se adjuntan al Release, no se versionan)
+dist/
+
 # Firma release (clave local, nunca al repo)
 keystore.properties
 *.jks
