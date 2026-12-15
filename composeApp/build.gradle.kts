@@ -1,4 +1,5 @@
 import java.net.URI
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.androidApplication)
@@ -104,10 +105,26 @@ android {
         resValues = true   // AGP 9 desactiva resValue por defecto; necesario para app_name por flavor
     }
 
+    // Firma release: lee keystore.properties (raíz del repo, NO versionado). Si no existe
+    // (p. ej. en CI), la release se genera sin firmar como antes.
+    val propsFirma = rootProject.file("keystore.properties")
+    val firmaRelease = if (propsFirma.exists()) {
+        val p = Properties().apply { propsFirma.inputStream().use { load(it) } }
+        signingConfigs.create("release") {
+            storeFile = file(p.getProperty("storeFile"))
+            storePassword = p.getProperty("storePassword")
+            keyAlias = p.getProperty("keyAlias")
+            keyPassword = p.getProperty("keyPassword")
+        }
+    } else {
+        null
+    }
+
     buildTypes {
         getByName("debug") { }
 
         getByName("release") {
+            signingConfig = firmaRelease
             isMinifyEnabled = true      // mitigación VULN-08 (F5)
             isShrinkResources = true
             proguardFiles(

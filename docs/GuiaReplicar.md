@@ -186,8 +186,29 @@ La API **segura** está publicada en https://bibliosec-api.onrender.com, con su 
 
 - Comprobar: `curl https://bibliosec-api.onrender.com/health`.
 - Es el plan gratuito: si nadie la usa un rato se duerme, y la primera petición puede tardar cerca de un minuto.
-- La APK que la usa es la **segura release**: `./gradlew assembleSeguraRelease`. Hoy sale **sin firmar** y no se puede instalar todavía; sirve para analizarla con `jadx`.
+- La APK que la usa es la **segura release**: `./gradlew assembleSeguraRelease`. Se firma sola si existe `keystore.properties` (ver §6.1); sin ese archivo sale `...-release-unsigned.apk`, que no se instala pero sirve para `jadx`.
 - La cuenta de Render es de un integrante del grupo. Para publicar una copia propia, sigue «Despliegue en Render» en [`server/README.md`](../server/README.md).
+
+### 6.1 Firmar la APK release
+
+La clave **no** está en el repo (`.gitignore` excluye `keystore.properties`, `*.jks` y `*.keystore`). Cada equipo crea la suya una vez:
+
+```powershell
+keytool -genkeypair -keystore C:\ruta\segura\bibliosec-release.jks -storetype PKCS12 `
+  -alias bibliosec -keyalg RSA -keysize 3072 -validity 10000 `
+  -dname "CN=BiblioSec, OU=Software Seguro, O=EPN, C=EC"
+```
+
+(`keytool` viene con el JDK 17, en su carpeta `bin`; pide la contraseña.) Luego crea `keystore.properties` en la raíz del repo:
+
+```properties
+storeFile=C:/ruta/segura/bibliosec-release.jks
+storePassword=<la contraseña>
+keyAlias=bibliosec
+keyPassword=<la contraseña>
+```
+
+Con eso, `./gradlew assembleSeguraRelease assembleVulnerableRelease` genera `composeApp-segura-release.apk` y `composeApp-vulnerable-release.apk` firmadas, que se instalan con `adb install -r`. Para comprobar la firma: `apksigner verify --print-certs <apk>` (en `build-tools` del SDK). Guarda una copia de la clave: si se pierde, las APK nuevas no se instalan encima de las anteriores (hay que desinstalar primero).
 
 ---
 
@@ -235,8 +256,10 @@ bandit -r bibliosec_api                               # incluye las 3 SQLi inten
 
   ```bash
   jadx -d out_vuln composeApp/build/outputs/apk/vulnerable/debug/composeApp-vulnerable-debug.apk
-  jadx -d out_seg  composeApp/build/outputs/apk/segura/release/composeApp-segura-release-unsigned.apk
+  jadx -d out_seg  composeApp/build/outputs/apk/segura/release/composeApp-segura-release.apk
   ```
+
+  (Sin `keystore.properties`, el archivo se llama `composeApp-segura-release-unsigned.apk`.)
 
   En la vulnerable se leen las clases con su nombre; en la segura release casi todo está ofuscado. Resultados de referencia en [`evidencias/VULN-08/api/`](evidencias/VULN-08/api/README.md).
 

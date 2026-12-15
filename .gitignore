@@ -16,6 +16,11 @@ captures/
 *.apk
 *.aab
 
+# Firma release (clave local, nunca al repo)
+keystore.properties
+*.jks
+*.keystore
+
 # SO
 .DS_Store
 Thumbs.db
